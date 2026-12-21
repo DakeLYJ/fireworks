@@ -1262,9 +1262,8 @@ const sheepPixels = (function() {
 	return pts;
 })();
 
-// Load the EXACT reference sheep image, strip red/black background via flood fill
-let sheepCanvas = null;
-let sheepDisplay = null;
+// Reference sheep image -> firework point outline (shape+colors from reference)
+let sheepPoints = null;
 (function loadSheepImage() {
 	const img = new Image();
 	img.onload = function() {
@@ -1323,7 +1322,28 @@ let sheepDisplay = null;
 			if (d[p*4+3] > 0 && lab[p] !== bestLab) d[p*4+3] = 0;
 		}
 		ctx.putImageData(id, 0, 0);
-		sheepCanvas = c;
+		// Sample the cleaned reference into firework points with palette-snapped colors
+		const palette = COLOR_CODES.map(function(h) {
+			return { hex: h, r: parseInt(h.slice(1,3),16), g: parseInt(h.slice(3,5),16), b: parseInt(h.slice(5,7),16) };
+		});
+		const pts = [];
+		const step = 4;
+		for (let y = 0; y < S; y += step) {
+			for (let x = 0; x < S; x += step) {
+				const i = (y*S + x)*4;
+				if (d[i+3] > 128) {
+					const r = d[i], g = d[i+1], b = d[i+2];
+					let best = palette[0], bd = Infinity;
+					for (let k = 0; k < palette.length; k++) {
+						const p = palette[k];
+						const dd = (p.r-r)*(p.r-r) + (p.g-g)*(p.g-g) + (p.b-b)*(p.b-b);
+						if (dd < bd) { bd = dd; best = p; }
+					}
+					pts.push({ x: x/S, y: y/S, color: best.hex });
+				}
+			}
+		}
+		sheepPoints = pts;
 	};
 	img.src = './sheep.png';
 })();
@@ -1336,6 +1356,16 @@ function launchSheepShape(options) {
 	const cx = w / 2;
 	const cy = centerY * h;
 	const launchDistance = h - cy;
+
+	// Map reference sheep points to screen (firework outline)
+	const size = Math.min(w * 0.5, h * 0.72);
+	const targets = (sheepPoints || []).map(function(p) {
+		return {
+			x: cx + (p.x - 0.5) * size,
+			y: cy + (p.y - 0.5) * size,
+			color: p.color
+		};
+	});
 
 	const comet = Star.add(cx, h, COLOR.White, Math.PI, 0.01, 5000);
 	comet.heavy = true;
@@ -1361,8 +1391,18 @@ function launchSheepShape(options) {
 			bs.sparkColor = COLOR.White;
 			bs.sparkTimer = Math.random() * 60;
 		}
-		// Reveal the EXACT reference sheep image
-		sheepDisplay = { life: 0, maxLife: 4200, centerY: centerY };
+		// Firework particles fly out to trace the reference sheep
+		targets.forEach(function(t) {
+			const dx = t.x - cx;
+			const dy = t.y - cy;
+			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+			const star = Star.add(cx, cy, t.color, Math.atan2(dy, dx),
+				0.01, 4000 + Math.random() * 400);
+			star.noGravity = true;
+			star.sparkFreq = 0;
+			star.flyTarget = { x: t.x, y: t.y };
+			star.flySpeed = dist / 22;
+		});
 		soundManager.playSound('burstSmall');
 	};
 	return 4800;
@@ -1458,8 +1498,8 @@ const sequences = [
 ];
 
 
-// Fixed opening: 2027 -> 新年快乐 -> 羊 -> random x2 -> 2027 -> 升职加薪, then always random
-const shapePlaylist = ['2027', 'xinnian', 'sheep', 'rand', 'rand', '2027', 'shengzhi'];
+// Fixed opening: 2027 -> 新年快乐 -> 升职加薪 -> 羊, then always random
+const shapePlaylist = ['2027', 'xinnian', 'shengzhi', 'sheep'];
 let playlistIdx = 0;
 const finaleCount = 32;
 let currentFinaleCount = 0;
@@ -1871,25 +1911,6 @@ function render(speed) {
 		mainCtx.fillStyle = COLOR.Blue;
 		mainCtx.fillRect(0, height - speedBarHeight, width * simSpeed, speedBarHeight);
 		mainCtx.globalAlpha = 1;
-	}
-	
-	// Draw the exact reference sheep image (fades in after burst, fades out)
-	if (sheepDisplay && sheepCanvas) {
-		sheepDisplay.life += 16;
-		if (sheepDisplay.life >= sheepDisplay.maxLife) {
-			sheepDisplay = null;
-		} else {
-			let alpha = 1;
-			if (sheepDisplay.life < 400) alpha = sheepDisplay.life / 400;
-			else if (sheepDisplay.life > sheepDisplay.maxLife - 700) alpha = Math.max(0, (sheepDisplay.maxLife - sheepDisplay.life) / 700);
-			const size = Math.min(width * 0.45, height * 0.7);
-			const sx = (width - size) / 2;
-			const sy = height * sheepDisplay.centerY - size / 2;
-			mainCtx.save();
-			mainCtx.globalAlpha = alpha;
-			mainCtx.drawImage(sheepCanvas, sx, sy, size, size);
-			mainCtx.restore();
-		}
 	}
 	
 	
