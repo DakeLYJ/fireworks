@@ -1422,43 +1422,7 @@ function launchPointShape(points, options) {
 	return 4800;
 }
 
-// Maple leaf pixel outline (canvas polygon), autumn colors
-const maplePoints = (function() {
-	const S = 200;
-	const c = document.createElement('canvas');
-	c.width = S; c.height = S;
-	const ctx = c.getContext('2d');
-	const poly = [
-		[100,8],[112,38],[138,22],[132,52],[168,40],[150,72],[186,78],[158,98],
-		[172,124],[136,116],[140,146],[110,128],[100,150],[90,128],[60,146],
-		[64,116],[28,124],[42,98],[14,78],[50,72],[32,40],[68,52],[62,22],[88,38]
-	];
-	ctx.fillStyle = COLOR.Maple;
-	ctx.beginPath();
-	ctx.moveTo(poly[0][0], poly[0][1]);
-	for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
-	ctx.closePath(); ctx.fill();
-	// stem
-	ctx.fillStyle = COLOR.MapleDark;
-	ctx.fillRect(96,148,8,44);
-	const d = ctx.getImageData(0,0,S,S).data;
-	const pts = [];
-	const step = 4;
-	for (let y = 0; y < S; y += step) {
-		for (let x = 0; x < S; x += step) {
-			const i = (y*S + x)*4;
-			if (d[i+3] > 128) {
-				// autumn gradient: top red-orange -> bottom gold
-				const t = y / S;
-				const col = t < 0.45 ? COLOR.Maple : (t < 0.75 ? COLOR.Nose : COLOR.Gold);
-				pts.push({ x: x/S, y: y/S, color: d[i]===160 ? COLOR.MapleDark : col });
-			}
-		}
-	}
-	return pts;
-})();
-
-// Load the 5 reference leaf images -> firework point outlines (red-salience mask + largest component)
+// Load the 5 reference leaf images -> firework point outlines (full image incl. background)
 const leafPoints = [null, null, null, null, null];
 (function loadLeafImages() {
 	const palette = COLOR_CODES.map(function(h) {
@@ -1476,7 +1440,7 @@ const leafPoints = [null, null, null, null, null];
 		const d = id.data;
 		// Keep the ENTIRE image including background: sample every pixel, snap to palette
 		const pts = [];
-		const step = (idx === 3) ? 3 : 4;   // plush doll denser for clarity
+		const step = 3;   // dense sampling for clarity (all leaf images)
 		for (let y = 0; y < S; y += step) {
 			for (let x = 0; x < S; x += step) {
 				const i = (y*S + x)*4;
@@ -1513,10 +1477,6 @@ function seqText2027() {
 		heightScale: 0.7,
 		centerY: 0.42
 	});
-}
-
-function seqMaple() {
-	return launchPointShape(maplePoints, { centerY: 0.4, widthScale: 0.4, heightScale: 0.6 });
 }
 
 function seqLeaf1() { return launchPointShape(leafPoints[0], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
@@ -1608,7 +1568,7 @@ let playlistIdx = 0;
 const finaleCount = 32;
 let currentFinaleCount = 0;
 function pureNormalSeq() {
-	const pool = [seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage, seqMaple];
+	const pool = [seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage];
 	return pool[Math.floor(Math.random() * pool.length)]();
 }
 // Each leaf appears exactly ONCE, shuffled among normal fireworks; after all used, pure random
@@ -1616,7 +1576,7 @@ let randomQueue = null;
 function randomNormalSeq() {
 	if (!randomQueue) {
 		const items = [seqLeaf1, seqLeaf2, seqLeaf3, seqLeaf4, seqLeaf5,
-			seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage, seqMaple, seqRandomShell];
+			seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage, seqRandomShell];
 		for (let i = items.length - 1; i > 0; i--) {
 			const j = Math.floor(Math.random() * (i + 1));
 			const t = items[i]; items[i] = items[j]; items[j] = t;
@@ -1647,7 +1607,6 @@ function startSequence() {
 	
 	switch (item) {
 		case '2027': return seqText2027();
-		case 'maple': return seqMaple();
 		case 'xinnian': return seqHappyNewYear();
 		case 'sheep': return seqSheep();
 		case 'shengzhi': return seqBlessing();
@@ -2881,13 +2840,16 @@ if (IS_HEADER) {
 	setTimeout(() => {
 		soundManager.preload()
 		.then(
-			init,
+			() => { init(); soundManager.resumeAll(); },
 			reason => {
 				// Codepen preview doesn't like to load the audio, so just init to fix the preview for now.
 				init();
+				soundManager.resumeAll();
 				// setLoadingStatus('Error Loading Audio');
 				return Promise.reject(reason);
 			}
 		);
 	}, 0);
+	// Attempt to unlock audio on full load so fireworks sound without any click
+	window.addEventListener('load', () => soundManager.resumeAll());
 }
