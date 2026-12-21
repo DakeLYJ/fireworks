@@ -71,7 +71,9 @@ const COLOR = {
 	LeafYellow: '#f6c445',
 	LeafOrange: '#e07820',
 	LeafCream: '#f8e8c8',
-	Vein: '#3a2a20'
+	Vein: '#3a2a20',
+	Stone: '#9aa4ad',
+	Sky: '#7ec8e3'
 };
 
 // Special invisible color (not rendered, and therefore not in COLOR map)
@@ -1472,72 +1474,13 @@ const leafPoints = [null, null, null, null, null];
 		ctx.drawImage(img, (S-dw)/2, (S-dh)/2, dw, dh);
 		const id = ctx.getImageData(0,0,S,S);
 		const d = id.data;
-		// Per-image foreground extraction (same spirit as sheep: keep subject, drop bg)
-		const mask = new Uint8Array(S*S);
-		if (idx === 1 || idx === 4) {
-			// clean white paper: flood-fill background from borders
-			const isBg = function(r, g, b, a) {
-				if (a < 10) return true;
-				const mx = Math.max(r,g,b), mn = Math.min(r,g,b);
-				return mn > 190 || (mx - mn) < 30;
-			};
-			const bgm = new Uint8Array(S*S);
-			const vis = new Uint8Array(S*S);
-			const st = [];
-			for (let x = 0; x < S; x++) { st.push(x); st.push((S-1)*S + x); }
-			for (let y = 0; y < S; y++) { st.push(y*S); st.push(y*S + S-1); }
-			while (st.length) {
-				const p = st.pop();
-				if (vis[p]) continue;
-				vis[p] = 1;
-				const i = p*4;
-				if (!isBg(d[i], d[i+1], d[i+2], d[i+3])) continue;
-				bgm[p] = 1;
-				const x = p % S, y = (p/S)|0;
-				if (x > 0) st.push(p-1);
-				if (x < S-1) st.push(p+1);
-				if (y > 0) st.push(p-S);
-				if (y < S-1) st.push(p+S);
-			}
-			for (let p = 0; p < S*S; p++) mask[p] = bgm[p] ? 0 : 1;
-		} else {
-			for (let p = 0; p < S*S; p++) {
-				const i = p*4;
-				const r = d[i], g = d[i+1], b = d[i+2];
-				if (d[i+3] < 128) continue;
-				if (idx === 3) {
-					// plush pink-red subject vs orange/yellow autumn bg
-					mask[p] = (r > g + 40 && b > g - 30) ? 1 : 0;
-				} else {
-					// red/orange leaf vs stone / sky / clouds
-					mask[p] = (r > g + 50 && r > b + 50) ? 1 : 0;
-				}
-			}
-		}
-		// largest connected component
-		const lab = new Int32Array(S*S).fill(-1);
-		let bestLab = -1, bestSize = 0, cur = 0;
-		for (let s = 0; s < S*S; s++) {
-			if (!mask[s] || lab[s] !== -1) continue;
-			const q = [s]; lab[s] = cur; let size = 0;
-			while (q.length) {
-				const p = q.pop(); size++;
-				const x = p % S, y = (p/S)|0;
-				if (x>0 && mask[p-1] && lab[p-1]===-1) { lab[p-1]=cur; q.push(p-1); }
-				if (x<S-1 && mask[p+1] && lab[p+1]===-1) { lab[p+1]=cur; q.push(p+1); }
-				if (y>0 && mask[p-S] && lab[p-S]===-1) { lab[p-S]=cur; q.push(p-S); }
-				if (y<S-1 && mask[p+S] && lab[p+S]===-1) { lab[p+S]=cur; q.push(p+S); }
-			}
-			if (size > bestSize) { bestSize = size; bestLab = cur; }
-			cur++;
-		}
+		// Keep the ENTIRE image including background: sample every pixel, snap to palette
 		const pts = [];
-		const step = 3;
+		const step = 4;
 		for (let y = 0; y < S; y += step) {
 			for (let x = 0; x < S; x += step) {
-				const p = y*S + x;
-				if (lab[p] !== bestLab) continue;
-				const i = p*4;
+				const i = (y*S + x)*4;
+				if (d[i+3] < 128) continue;
 				const r = d[i], g = d[i+1], b = d[i+2];
 				let best = palette[0], bd = Infinity;
 				for (let k = 0; k < palette.length; k++) {
@@ -1576,11 +1519,11 @@ function seqMaple() {
 	return launchPointShape(maplePoints, { centerY: 0.4, widthScale: 0.4, heightScale: 0.6 });
 }
 
-function seqLeaf1() { return launchPointShape(leafPoints[0], { centerY: 0.42, widthScale: 0.5, heightScale: 0.7 }); }
-function seqLeaf2() { return launchPointShape(leafPoints[1], { centerY: 0.42, widthScale: 0.45, heightScale: 0.65 }); }
-function seqLeaf3() { return launchPointShape(leafPoints[2], { centerY: 0.42, widthScale: 0.5, heightScale: 0.7 }); }
-function seqLeaf4() { return launchPointShape(leafPoints[3], { centerY: 0.42, widthScale: 0.45, heightScale: 0.65 }); }
-function seqLeaf5() { return launchPointShape(leafPoints[4], { centerY: 0.42, widthScale: 0.42, heightScale: 0.6 }); }
+function seqLeaf1() { return launchPointShape(leafPoints[0], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
+function seqLeaf2() { return launchPointShape(leafPoints[1], { centerY: 0.45, widthScale: 0.55, heightScale: 0.75 }); }
+function seqLeaf3() { return launchPointShape(leafPoints[2], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
+function seqLeaf4() { return launchPointShape(leafPoints[3], { centerY: 0.45, widthScale: 0.55, heightScale: 0.75 }); }
+function seqLeaf5() { return launchPointShape(leafPoints[4], { centerY: 0.45, widthScale: 0.5, heightScale: 0.7 }); }
 
 function seqSheep() {
 	return launchPointShape(sheepPoints, { centerY: 0.42 });
