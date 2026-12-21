@@ -129,32 +129,27 @@
 <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/Stage%400.1.4.js'></script>
 <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/MyMath.js'></script><script  src="./script.js?v=2027"></script>
 
-<!-- BGM: single loop. Muted-autoplay (allowed), unmute on first user gesture. -->
-<video id="bgm-video" loop preload="auto" playsinline muted style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none">
+<!-- BGM: single loop, plays on entry; speaker button = mute toggle -->
+<video id="bgm-video" loop preload="auto" playsinline style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none">
   <source src="./bgm/bgm.mp4" type="video/mp4">
 </video>
 <script>
 (function(){
   var bgm = document.getElementById('bgm-video');
   bgm.volume = 0.5;
-  bgm.muted = true;              // muted autoplay is allowed by browsers
+  bgm.muted = false;             // audible from entry
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
-  play();                        // starts muted immediately
-  var unmuted = false;
-  function unmute(){
-    if (unmuted) return;
-    unmuted = true;
-    bgm.muted = false;           // first gesture -> audible
-    play();
-  }
-  document.addEventListener('pointerdown', unmute);
-  document.addEventListener('click', unmute);
-  document.addEventListener('touchstart', unmute);
-  document.addEventListener('keydown', unmute);
-  // Speaker button syncs BGM mute
+  play();                        // attempt autoplay on entry
+  // If browser blocks autoplay, retry on first gesture / focus / visibility
+  function retry(){ if (bgm.paused) play(); }
+  document.addEventListener('pointerdown', retry);
+  document.addEventListener('keydown', retry);
+  window.addEventListener('focus', retry);
+  document.addEventListener('visibilitychange', retry);
+  // Speaker button = mute toggle
   window.__setBgmMuted = function(m){
     bgm.muted = !!m;
-    if (!m) { unmuted = true; play(); }
+    if (!m) play();
   };
 })();
 </script>
