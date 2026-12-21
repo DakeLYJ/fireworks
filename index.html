@@ -17,7 +17,7 @@
 <meta name="msapplication-TileImage" content="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
 <link href="https://fonts.googleapis.com/css?family=Russo+One" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/meyer-reset/2.0/reset.min.css">
 <link rel="stylesheet" href="./style.css?v=2027c">
-<link rel="preload" as="audio" href="./bgm/bgm.m4a">
+<link rel="preload" as="audio" href="https://cdn.jsdelivr.net/gh/dakelyj/fireworks@main/bgm/bgm.m4a">
 
 </head>
 <body>
@@ -134,12 +134,13 @@
 <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/MyMath.js'></script><script  src="./script.js?v=2027c"></script>
 
 <!-- BGM: pure audio (m4a), single loop; speaker = mute toggle -->
-<audio id="bgm-audio" loop preload="auto">
-  <source src="./bgm/bgm.m4a" type="audio/mp4">
-</audio>
+<audio id="bgm-audio" loop preload="auto"></audio>
 <script>
 (function(){
   var bgm = document.getElementById('bgm-audio');
+  var CDN = 'https://cdn.jsdelivr.net/gh/dakelyj/fireworks@main/';
+  bgm.src = CDN + 'bgm/bgm.m4a';
+  bgm.addEventListener('error', function(){ bgm.src = './bgm/bgm.m4a'; play(); }, { once: true });
   bgm.volume = 0.5;
   bgm.muted = false;
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
