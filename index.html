@@ -141,7 +141,7 @@
   var CDN = 'https://cdn.jsdelivr.net/gh/dakelyj/fireworks@main/';
   bgm.src = CDN + 'bgm/bgm.m4a';
   bgm.addEventListener('error', function(){ bgm.src = './bgm/bgm.m4a'; play(); }, { once: true });
-  setTimeout(function(){ if (bgm.readyState < 2) { bgm.src = './bgm/bgm.m4a'; play(); } }, 4000);
+  setTimeout(function(){ if (bgm.readyState < 2) { bgm.src = './bgm/bgm.m4a'; play(); } }, 1500);
   bgm.volume = 0.5;
   bgm.muted = false;
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
