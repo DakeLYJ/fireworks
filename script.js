@@ -1177,57 +1177,57 @@ const sheepPixels = (function() {
 		c.width = S; c.height = S;
 		return c;
 	}
-	// White layer: wool crown + round face + ears
+	// White layer: bob-style fluffy wool framing face + round face + body
 	const wc = makeCanvas();
 	const wctx = wc.getContext('2d');
 	wctx.fillStyle = '#fff';
-	// fluffy wool crown (cloud of circles)
-	[[70,62,26],[110,50,30],[150,62,26],[85,78,24],[135,78,24],[110,72,26]].forEach(function(c) {
+	// fluffy wool "bob haircut": crown + sides framing the face
+	[[110,52,34],[70,66,30],[150,66,30],[48,96,26],[172,96,26],[46,126,22],[174,126,22],[85,74,28],[135,74,28]].forEach(function(c) {
 		wctx.beginPath(); wctx.arc(c[0], c[1], c[2], 0, PI_2); wctx.fill();
 	});
-	// ears
-	wctx.save(); wctx.translate(48,108); wctx.rotate(-0.35);
-	wctx.beginPath(); wctx.ellipse(0,0,20,11,0,0,PI_2); wctx.fill(); wctx.restore();
-	wctx.save(); wctx.translate(172,108); wctx.rotate(0.35);
-	wctx.beginPath(); wctx.ellipse(0,0,20,11,0,0,PI_2); wctx.fill(); wctx.restore();
 	// round face
-	wctx.beginPath(); wctx.arc(110,122,54,0,PI_2); wctx.fill();
+	wctx.beginPath(); wctx.arc(110,120,50,0,PI_2); wctx.fill();
 	// body below scarf
-	wctx.beginPath(); wctx.ellipse(110,205,52,26,0,0,PI_2); wctx.fill();
+	wctx.beginPath(); wctx.ellipse(110,212,50,24,0,0,PI_2); wctx.fill();
 
-	// Gold layer: horns, eyes, blush, nose, mouth, scarf, hands
+	// Gold layer: horns, ears, eyes, blush, nose, big smile, scarf, hands
 	const gc = makeCanvas();
 	const gctx = gc.getContext('2d');
 	gctx.strokeStyle = '#fff'; gctx.fillStyle = '#fff';
 	gctx.lineCap = 'round';
-	// ram horns (curved arcs)
-	gctx.lineWidth = 9;
-	gctx.beginPath(); gctx.arc(62,48,22, Math.PI*0.9, Math.PI*2.1); gctx.stroke();
-	gctx.beginPath(); gctx.arc(158,48,22, Math.PI*0.9, Math.PI*2.1); gctx.stroke();
-	// happy closed eyes (upward arcs)
-	gctx.lineWidth = 5;
-	gctx.beginPath(); gctx.arc(88,112,11, Math.PI, Math.PI*2); gctx.stroke();
-	gctx.beginPath(); gctx.arc(132,112,11, Math.PI, Math.PI*2); gctx.stroke();
+	// ram horns (curved arcs top sides)
+	gctx.lineWidth = 10;
+	gctx.beginPath(); gctx.arc(56,42,20, Math.PI*0.8, Math.PI*2.0); gctx.stroke();
+	gctx.beginPath(); gctx.arc(164,42,20, Math.PI*1.0, Math.PI*2.2); gctx.stroke();
+	// ears sticking out sides
+	gctx.save(); gctx.translate(28,110); gctx.rotate(-0.3);
+	gctx.beginPath(); gctx.ellipse(0,0,16,9,0,0,PI_2); gctx.fill(); gctx.restore();
+	gctx.save(); gctx.translate(192,110); gctx.rotate(0.3);
+	gctx.beginPath(); gctx.ellipse(0,0,16,9,0,0,PI_2); gctx.fill(); gctx.restore();
+	// happy closed eyes (thick upward arcs)
+	gctx.lineWidth = 7;
+	gctx.beginPath(); gctx.arc(86,110,12, Math.PI, Math.PI*2); gctx.stroke();
+	gctx.beginPath(); gctx.arc(134,110,12, Math.PI, Math.PI*2); gctx.stroke();
 	// blush cheeks
-	gctx.beginPath(); gctx.arc(74,136,9,0,PI_2); gctx.fill();
-	gctx.beginPath(); gctx.arc(146,136,9,0,PI_2); gctx.fill();
+	gctx.beginPath(); gctx.arc(70,132,10,0,PI_2); gctx.fill();
+	gctx.beginPath(); gctx.arc(150,132,10,0,PI_2); gctx.fill();
 	// nose
-	gctx.beginPath(); gctx.moveTo(104,126); gctx.lineTo(116,126); gctx.lineTo(110,134); gctx.closePath(); gctx.fill();
-	// open smiling mouth (lower half ellipse)
-	gctx.beginPath(); gctx.ellipse(110,146,22,16,0,0,Math.PI); gctx.fill();
-	// scarf band
-	gctx.fillRect(58,176,104,18);
-	gctx.fillRect(120,194,16,22);
-	// peace-sign hands
-	gctx.lineWidth = 6;
-	gctx.beginPath(); gctx.moveTo(30,170); gctx.lineTo(24,150); gctx.moveTo(30,170); gctx.lineTo(36,150); gctx.stroke();
-	gctx.beginPath(); gctx.moveTo(190,170); gctx.lineTo(184,150); gctx.moveTo(190,170); gctx.lineTo(196,150); gctx.stroke();
+	gctx.beginPath(); gctx.moveTo(103,124); gctx.lineTo(117,124); gctx.lineTo(110,133); gctx.closePath(); gctx.fill();
+	// BIG open laughing mouth
+	gctx.beginPath(); gctx.ellipse(110,146,26,20,0,0,Math.PI); gctx.fill();
+	// thick scarf band + hanging fringe
+	gctx.fillRect(52,174,116,22);
+	gctx.fillRect(118,196,20,28);
+	// big peace-sign hands
+	gctx.lineWidth = 8;
+	gctx.beginPath(); gctx.moveTo(26,172); gctx.lineTo(18,146); gctx.moveTo(26,172); gctx.lineTo(34,146); gctx.stroke();
+	gctx.beginPath(); gctx.moveTo(194,172); gctx.lineTo(186,146); gctx.moveTo(194,172); gctx.lineTo(202,146); gctx.stroke();
 
 	// Extract pixels from both layers
 	const wd = wctx.getImageData(0,0,S,S).data;
 	const gd = gctx.getImageData(0,0,S,S).data;
 	const pts = [];
-	const step = 4;
+	const step = 3;
 	for (let y = 0; y < S; y += step) {
 		for (let x = 0; x < S; x += step) {
 			const idx = (y*S + x)*4;
@@ -1241,8 +1241,8 @@ const sheepPixels = (function() {
 function launchSheepShape(options) {
 	options = options || {};
 	const centerY = options.centerY || 0.42;
-	const widthScale = 0.5;
-	const heightScale = 0.55;
+	const widthScale = 0.55;
+	const heightScale = 0.6;
 	const w = stageW;
 	const h = stageH;
 
@@ -1323,8 +1323,8 @@ function seqBlessing() {
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.7,
-		heightScale: 0.5,
+		widthScale: 0.85,
+		heightScale: 0.32,
 		centerY: 0.42
 	});
 }
@@ -1337,8 +1337,8 @@ function seqHappyNewYear() {
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.7,
-		heightScale: 0.5,
+		widthScale: 0.85,
+		heightScale: 0.32,
 		centerY: 0.42
 	});
 }
@@ -1351,8 +1351,8 @@ function seqGongXi() {
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.7,
-		heightScale: 0.5,
+		widthScale: 0.85,
+		heightScale: 0.32,
 		centerY: 0.42
 	});
 }
@@ -1365,8 +1365,8 @@ function seqWanShi() {
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.7,
-		heightScale: 0.5,
+		widthScale: 0.85,
+		heightScale: 0.32,
 		centerY: 0.42
 	});
 }
@@ -1375,7 +1375,7 @@ function seqShowcase() {
 	var t = 0;
 	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
 	t += launchSheepShape({ centerY: 0.42 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.7, heightScale: 0.5, centerY: 0.42 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.85, heightScale: 0.32, centerY: 0.42 });
 	return t + 2000;
 }
 
