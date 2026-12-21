@@ -1071,7 +1071,7 @@ function launchShape(content, options) {
 	const centerY = options.centerY || 0.42;
 	const widthScale = options.widthScale || 0.8;
 	const heightScale = options.heightScale || 0.55;
-	const stagger = options.stagger || 450;
+	const stagger = options.stagger || 300;
 
 	const chars = Array.from(content);
 	const n = chars.length;
@@ -1166,53 +1166,73 @@ function launchShape(content, options) {
 		}, i * stagger);
 	});
 
-	return n * stagger + 8000;
+	return n * stagger + 2600;
 }
 
-// Cute cartoon sheep pixel art: '#'=white wool, 'o'=gold head/ears/legs
+// Cute cartoon sheep drawn with canvas primitives (round face, fluffy wool, horns, smile, scarf)
 const sheepPixels = (function() {
-	const grid = [
-		'..oo......................oo..',
-		'.o..o....................o..o.',
-		'.o...o..###..###..###...o...o.',
-		'.o...o##################o...o.',
-		'..o..o##################o..o..',
-		'..oo..##################..oo..',
-		'......##################......',
-		'.....####################.....',
-		'.##..####################..##.',
-		'.###.####################.###.',
-		'.###.####################.###.',
-		'.##..####################..##.',
-		'.....####################.....',
-		'.....######oo......oo######.....',
-		'.....#####o..o....o..o#####.....',
-		'.....####################.....',
-		'.....###oo####oo####oo###.....',
-		'.....####################.....',
-		'.....#####oooooooooo#####.....',
-		'.....#####o........o#####.....',
-		'.oo..#####o........o#####..oo.',
-		'o..o.######oooooo######.o..o..',
-		'o..o.####################.o..o',
-		'.oo..oooooooooooooooooooo..oo.',
-		'.....oooooooooooooooooooo.....',
-		'.....oooooooooooooooooooo.....',
-		'......##################......',
-		'.....####################.....',
-		'.....####################.....',
-		'.....####################.....',
-		'.....####################.....',
-		'......##################......',
-		'................................',
-		'................................'
-	];
-	const W = 32, H = 34;
+	const S = 220;
+	function makeCanvas() {
+		const c = document.createElement('canvas');
+		c.width = S; c.height = S;
+		return c;
+	}
+	// White layer: wool crown + round face + ears
+	const wc = makeCanvas();
+	const wctx = wc.getContext('2d');
+	wctx.fillStyle = '#fff';
+	// fluffy wool crown (cloud of circles)
+	[[70,62,26],[110,50,30],[150,62,26],[85,78,24],[135,78,24],[110,72,26]].forEach(function(c) {
+		wctx.beginPath(); wctx.arc(c[0], c[1], c[2], 0, PI_2); wctx.fill();
+	});
+	// ears
+	wctx.save(); wctx.translate(48,108); wctx.rotate(-0.35);
+	wctx.beginPath(); wctx.ellipse(0,0,20,11,0,0,PI_2); wctx.fill(); wctx.restore();
+	wctx.save(); wctx.translate(172,108); wctx.rotate(0.35);
+	wctx.beginPath(); wctx.ellipse(0,0,20,11,0,0,PI_2); wctx.fill(); wctx.restore();
+	// round face
+	wctx.beginPath(); wctx.arc(110,122,54,0,PI_2); wctx.fill();
+	// body below scarf
+	wctx.beginPath(); wctx.ellipse(110,205,52,26,0,0,PI_2); wctx.fill();
+
+	// Gold layer: horns, eyes, blush, nose, mouth, scarf, hands
+	const gc = makeCanvas();
+	const gctx = gc.getContext('2d');
+	gctx.strokeStyle = '#fff'; gctx.fillStyle = '#fff';
+	gctx.lineCap = 'round';
+	// ram horns (curved arcs)
+	gctx.lineWidth = 9;
+	gctx.beginPath(); gctx.arc(62,48,22, Math.PI*0.9, Math.PI*2.1); gctx.stroke();
+	gctx.beginPath(); gctx.arc(158,48,22, Math.PI*0.9, Math.PI*2.1); gctx.stroke();
+	// happy closed eyes (upward arcs)
+	gctx.lineWidth = 5;
+	gctx.beginPath(); gctx.arc(88,112,11, Math.PI, Math.PI*2); gctx.stroke();
+	gctx.beginPath(); gctx.arc(132,112,11, Math.PI, Math.PI*2); gctx.stroke();
+	// blush cheeks
+	gctx.beginPath(); gctx.arc(74,136,9,0,PI_2); gctx.fill();
+	gctx.beginPath(); gctx.arc(146,136,9,0,PI_2); gctx.fill();
+	// nose
+	gctx.beginPath(); gctx.moveTo(104,126); gctx.lineTo(116,126); gctx.lineTo(110,134); gctx.closePath(); gctx.fill();
+	// open smiling mouth (lower half ellipse)
+	gctx.beginPath(); gctx.ellipse(110,146,22,16,0,0,Math.PI); gctx.fill();
+	// scarf band
+	gctx.fillRect(58,176,104,18);
+	gctx.fillRect(120,194,16,22);
+	// peace-sign hands
+	gctx.lineWidth = 6;
+	gctx.beginPath(); gctx.moveTo(30,170); gctx.lineTo(24,150); gctx.moveTo(30,170); gctx.lineTo(36,150); gctx.stroke();
+	gctx.beginPath(); gctx.moveTo(190,170); gctx.lineTo(184,150); gctx.moveTo(190,170); gctx.lineTo(196,150); gctx.stroke();
+
+	// Extract pixels from both layers
+	const wd = wctx.getImageData(0,0,S,S).data;
+	const gd = gctx.getImageData(0,0,S,S).data;
 	const pts = [];
-	for (let y = 0; y < H; y++) {
-		for (let x = 0; x < W; x++) {
-			const ch = grid[y][x];
-			if (ch === '#' || ch === 'o') pts.push({ x: x / W, y: y / H, wool: ch === '#' });
+	const step = 4;
+	for (let y = 0; y < S; y += step) {
+		for (let x = 0; x < S; x += step) {
+			const idx = (y*S + x)*4;
+			if (gd[idx] > 128) pts.push({ x: x/S, y: y/S, wool: false });
+			else if (wd[idx] > 128) pts.push({ x: x/S, y: y/S, wool: true });
 		}
 	}
 	return pts;
@@ -1275,7 +1295,7 @@ function launchSheepShape(options) {
 		});
 		soundManager.playSound('burstSmall');
 	};
-	return 8000;
+	return 3500;
 }
 
 // Shape sequences
@@ -1299,7 +1319,7 @@ function seqBlessing() {
 	return launchShape('\u5347\u804C\u52A0\u85AA', {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
-		weight: '600',
+		weight: 'bold',
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
@@ -1313,7 +1333,7 @@ function seqHappyNewYear() {
 	return launchShape('\u65B0\u5E74\u5FEB\u4E50', {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
-		weight: '600',
+		weight: 'bold',
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
@@ -1327,7 +1347,7 @@ function seqGongXi() {
 	return launchShape('\u606D\u559C\u53D1\u8D22', {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
-		weight: '600',
+		weight: 'bold',
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
@@ -1341,7 +1361,7 @@ function seqWanShi() {
 	return launchShape('\u4E07\u4E8B\u5982\u610F', {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
-		weight: '600',
+		weight: 'bold',
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
@@ -1355,7 +1375,7 @@ function seqShowcase() {
 	var t = 0;
 	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
 	t += launchSheepShape({ centerY: 0.42 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: '600', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.7, heightScale: 0.5, centerY: 0.42 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.7, heightScale: 0.5, centerY: 0.42 });
 	return t + 2000;
 }
 
