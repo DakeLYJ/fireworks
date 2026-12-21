@@ -1492,11 +1492,11 @@ const leafPoints = [null, null, null, null, null];
 function seqText2027() {
 	return launchShape('2027', {
 		fontSize: IS_DESKTOP ? 200 : 120,
-		fontFamily: '"Arial Rounded MT Bold", "Comic Sans MS", "Verdana", sans-serif',
+		fontFamily: 'ui-rounded, "Yuanti SC", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif',
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.95,
-		heightScale: 0.8,
+		widthScale: 1.0,
+		heightScale: 0.85,
 		centerY: 0.42
 	});
 }
@@ -1514,13 +1514,13 @@ function seqSheep() {
 function seqBlessing() {
 	return launchShape('\u5347\u804C\u52A0\u85AA', {
 		fontSize: IS_DESKTOP ? 140 : 85,
-		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
+		fontFamily: 'ui-rounded, "YouYuan", "Yuanti SC", "Hiragino Maru Gothic ProN", "Microsoft YaHei", sans-serif',
 		weight: 'bold',
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.9,
-		heightScale: 0.65,
+		widthScale: 1.0,
+		heightScale: 0.7,
 		centerY: 0.42
 	});
 }
@@ -1528,13 +1528,13 @@ function seqBlessing() {
 function seqHappyNewYear() {
 	return launchShape('\u65B0\u5E74\u5FEB\u4E50', {
 		fontSize: IS_DESKTOP ? 140 : 85,
-		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
+		fontFamily: 'ui-rounded, "YouYuan", "Yuanti SC", "Hiragino Maru Gothic ProN", "Microsoft YaHei", sans-serif',
 		weight: 'bold',
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.9,
-		heightScale: 0.65,
+		widthScale: 1.0,
+		heightScale: 0.7,
 		centerY: 0.42
 	});
 }
@@ -1542,13 +1542,13 @@ function seqHappyNewYear() {
 function seqGongXi() {
 	return launchShape('\u606D\u559C\u53D1\u8D22', {
 		fontSize: IS_DESKTOP ? 140 : 85,
-		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
+		fontFamily: 'ui-rounded, "YouYuan", "Yuanti SC", "Hiragino Maru Gothic ProN", "Microsoft YaHei", sans-serif',
 		weight: 'bold',
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.9,
-		heightScale: 0.65,
+		widthScale: 1.0,
+		heightScale: 0.7,
 		centerY: 0.42
 	});
 }
@@ -1556,22 +1556,22 @@ function seqGongXi() {
 function seqWanShi() {
 	return launchShape('\u4E07\u4E8B\u5982\u610F', {
 		fontSize: IS_DESKTOP ? 140 : 85,
-		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
+		fontFamily: 'ui-rounded, "YouYuan", "Yuanti SC", "Hiragino Maru Gothic ProN", "Microsoft YaHei", sans-serif',
 		weight: 'bold',
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.9,
-		heightScale: 0.65,
+		widthScale: 1.0,
+		heightScale: 0.7,
 		centerY: 0.42
 	});
 }
 
 function seqShowcase() {
 	var t = 0;
-	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
+	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: 'ui-rounded, "Yuanti SC", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 1.0, heightScale: 0.85, centerY: 0.42 });
 	t += launchPointShape(function(){return sheepPoints;}, { centerY: 0.42 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.9, heightScale: 0.65, centerY: 0.42 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: 'ui-rounded, "YouYuan", "Yuanti SC", "Hiragino Maru Gothic ProN", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 1.0, heightScale: 0.7, centerY: 0.42 });
 	return t + 2000;
 }
 
@@ -1949,6 +1949,7 @@ function render(speed) {
 	trailsCtx.lineWidth = IS_MOBILE ? 1.2 : Star.drawWidth;
 	trailsCtx.lineCap = isLowQuality ? 'square' : 'round';
 	mainCtx.lineWidth = 1;
+	mainCtx.lineCap = 'round';   // round-ended dots = cuter
 	const dr = IS_MOBILE ? 1.5 : 3;   // smaller shape dots on mobile (avoid thick blobs)
 	COLOR_CODES.forEach(color => {
 		const stars = Star.active[color];
