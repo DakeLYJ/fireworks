@@ -266,40 +266,40 @@ const scaleFactorSelector = () => store.state.config.scaleFactor;
 // Help Content
 const helpContent = {
 	shellType: {
-		header: 'Shell Type',
-		body: 'The type of firework that will be launched. Select "Random" for a nice assortment!'
+		header: '烟花类型',
+		body: '选择要发射的烟花类型。选择「随机」可获得各种烟花混合效果！'
 	},
 	shellSize: {
-		header: 'Shell Size',
-		body: 'The size of the fireworks. Modeled after real firework shell sizes, larger shells have bigger bursts with more stars, and sometimes more complex effects. However, larger shells also require more processing power and may cause lag.'
+		header: '烟花大小',
+		body: '烟花的尺寸，参考真实烟花弹规格。尺寸越大，爆炸范围越大、粒子越多、效果越复杂，但也更消耗性能。'
 	},
 	quality: {
-		header: 'Quality',
-		body: 'Overall graphics quality. If the animation is not running smoothly, try lowering the quality. High quality greatly increases the amount of sparks rendered and may cause lag.'
+		header: '画质',
+		body: '整体图形质量。如果动画不流畅，请尝试降低画质。高画质会大幅增加火花渲染数量，可能导致卡顿。'
 	},
 	skyLighting: {
-		header: 'Sky Lighting',
-		body: 'Illuminates the background as fireworks explode. If the background looks too bright on your screen, try setting it to "Dim" or "None".'
+		header: '天空亮度',
+		body: '烟花爆炸时照亮背景的效果。如果背景太亮，可尝试设为「暗」或「无」。'
 	},
 	scaleFactor: {
-		header: 'Scale',
-		body: 'Allows scaling the size of all fireworks, essentially moving you closer or farther away. For larger shell sizes, it can be convenient to decrease the scale a bit, especially on phones or tablets.'
+		header: '缩放比例',
+		body: '调整所有烟花的缩放大小，相当于拉近或拉远视角。对于大尺寸烟花，可适当降低缩放比例，尤其在手机或平板上。'
 	},
 	autoLaunch: {
-		header: 'Auto Fire',
-		body: 'Launches sequences of fireworks automatically. Sit back and enjoy the show, or disable to have full control.'
+		header: '自动发射',
+		body: '自动发射一系列烟花。坐下来欣赏表演，或关闭以完全手动控制。'
 	},
 	finaleMode: {
-		header: 'Finale Mode',
-		body: 'Launches intense bursts of fireworks. May cause lag. Requires "Auto Fire" to be enabled.'
+		header: '终章模式',
+		body: '发射密集的烟花爆发。可能导致卡顿。需要开启「自动发射」。'
 	},
 	hideControls: {
-		header: 'Hide Controls',
-		body: 'Hides the translucent controls along the top of the screen. Useful for screenshots, or just a more seamless experience. While hidden, you can still tap the top-right corner to re-open this menu.'
+		header: '隐藏控件',
+		body: '隐藏屏幕顶部的半透明控件按钮。适合截图或更沉浸的体验。隐藏后仍可点击右上角重新打开菜单。'
 	},
 	longExposure: {
-		header: 'Open Shutter',
-		body: 'Experimental effect that preserves long streaks of light, similar to leaving a camera shutter open.'
+		header: '长曝光',
+		body: '实验性效果，保留长时间的光迹拖尾，类似相机长时间曝光。'
 	}
 };
 
@@ -752,6 +752,22 @@ const shellTypes = {
 
 const shellNames = Object.keys(shellTypes);
 
+// Chinese display names for shell types
+const shellNamesCN = {
+	'Random': '随机',
+	'Crackle': '爆裂',
+	'Crossette': '十字',
+	'Crysanthemum': '菊花',
+	'Falling Leaves': '落叶',
+	'Floral': '花型',
+	'Ghost': '幽灵',
+	'Horse Tail': '马尾',
+	'Palm': '棕榈',
+	'Ring': '圆环',
+	'Strobe': '频闪',
+	'Willow': '垂柳'
+};
+
 function init() {
 	// Remove loading state
 	document.querySelector('.loading-init').remove();
@@ -764,7 +780,7 @@ function init() {
 
 	// shell type
 	let options = '';
-	shellNames.forEach(opt => options += `<option value="${opt}">${opt}</option>`);
+	shellNames.forEach(opt => options += `<option value="${opt}">${shellNamesCN[opt] || opt}</option>`);
 	appNodes.shellType.innerHTML = options;
 	// shell size
 	options = '';
@@ -772,15 +788,15 @@ function init() {
 	appNodes.shellSize.innerHTML = options;
 	
 	setOptionsForSelect(appNodes.quality, [
-		{ label: 'Low', value: QUALITY_LOW },
-		{ label: 'Normal', value: QUALITY_NORMAL },
-		{ label: 'High', value: QUALITY_HIGH }
+		{ label: '低', value: QUALITY_LOW },
+		{ label: '普通', value: QUALITY_NORMAL },
+		{ label: '高', value: QUALITY_HIGH }
 	]);
 	
 	setOptionsForSelect(appNodes.skyLighting, [
-		{ label: 'None', value: SKY_LIGHT_NONE },
-		{ label: 'Dim', value: SKY_LIGHT_DIM },
-		{ label: 'Normal', value: SKY_LIGHT_NORMAL }
+		{ label: '无', value: SKY_LIGHT_NONE },
+		{ label: '暗', value: SKY_LIGHT_DIM },
+		{ label: '普通', value: SKY_LIGHT_NORMAL }
 	]);
 	
 	// 0.9 is mobile default
@@ -1032,7 +1048,7 @@ function getShapePixels(content, fontSize, fontFamily) {
 
 	const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 	const pixels = [];
-	const step = IS_DESKTOP ? 5 : 6;
+	const step = IS_DESKTOP ? 3 : 4;
 	for (let y = 0; y < canvas.height; y += step) {
 		for (let x = 0; x < canvas.width; x += step) {
 			const idx = (y * canvas.width + x) * 4;
@@ -1122,9 +1138,27 @@ function launchShape(content, options) {
 			comet.sparkLife = 320;
 			comet.sparkLifeVariation = 3;
 
-			// Burst at target position
+			// Burst at target position — particles stay nearly still to form the shape
 			comet.onDeath = function() {
-				shell.burst(burstX, burstY);
+				// Create stars with almost zero velocity so they form the text shape
+				const starCount = 12;
+				for (let s = 0; s < starCount; s++) {
+					const angle = (s / starCount) * PI_2 + Math.random() * 0.5;
+					const star = Star.add(
+						burstX, burstY, burstColor, angle,
+						0.05 + Math.random() * 0.1,  // very low speed - stays in place
+						6000 + Math.random() * 2000   // long life
+					);
+					star.sparkFreq = 50;            // very frequent sparks for brightness
+					star.sparkSpeed = 0.5;
+					star.sparkLife = 1200;
+					star.sparkLifeVariation = 3;
+					star.sparkColor = burstColor;
+					star.sparkTimer = Math.random() * 50;
+					star.noGravity = true;  // shape particles don't fall
+				}
+				// Add a bright flash
+				BurstFlash.add(burstX, burstY, 40);
 			};
 		}, i * stepMs);
 	});
@@ -1139,8 +1173,8 @@ function seqText2027() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		colorMode: 'gold',
 		spreadSize: IS_DESKTOP ? 18 : 12,
-		stepMs: IS_DESKTOP ? 35 : 50,
-		maxBursts: IS_DESKTOP ? 60 : 30,
+		stepMs: IS_DESKTOP ? 25 : 40,
+		maxBursts: IS_DESKTOP ? 150 : 70,
 		widthScale: 0.75,
 		heightScale: 0.25,
 		centerY: 0.32
@@ -1458,6 +1492,7 @@ function update(frameTime, lag) {
 			
 			star.life -= timeStep;
 			if (star.life <= 0) {
+				if (star.onDeath) star.onDeath(star);
 				stars.splice(i, 1);
 				Star.returnInstance(star);
 			} else {
@@ -1477,7 +1512,7 @@ function update(frameTime, lag) {
 					star.speedX *= starDragHeavy;
 					star.speedY *= starDragHeavy;
 				}
-				star.speedY += gAcc;
+				if (!star.noGravity) star.speedY += gAcc;
 				
 				if (star.spinRadius) {
 					star.spinAngle += star.spinSpeed * speed;
