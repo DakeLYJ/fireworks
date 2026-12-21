@@ -139,9 +139,11 @@
   bgm.volume = 0.5;
   bgm.muted = false;             // audible from entry
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
-  play();                        // autoplay on entry, no click fallback
-  // Speaker button = mute toggle
+  play();                        // autoplay on entry
+  window.addEventListener('load', play);   // retry once fully loaded (not a click)
+  // Speaker button = mute toggle; if autoplay was blocked, first press starts sound
   window.__setBgmMuted = function(m){
+    if (bgm.paused) { bgm.muted = false; play(); return; }
     bgm.muted = !!m;
     if (!m) play();
   };
