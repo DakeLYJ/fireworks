@@ -1032,7 +1032,7 @@ seqSmallBarrage.lastCalled = Date.now();
 // ===== Shape Fireworks: Text & Emoji Rendering =====
 
 // Render text/emoji to an offscreen canvas and extract pixel positions
-function getShapePixels(content, fontSize, fontFamily) {
+function getShapePixels(content, fontSize, fontFamily, step) {
 	const canvas = document.createElement('canvas');
 	const ctx = canvas.getContext('2d');
 	const fontStr = fontFamily ? `bold ${fontSize}px ${fontFamily}` : `bold ${fontSize}px "Russo One", "Microsoft YaHei", sans-serif`;
@@ -1048,9 +1048,9 @@ function getShapePixels(content, fontSize, fontFamily) {
 
 	const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 	const pixels = [];
-	const step = IS_DESKTOP ? 2 : 3;
-	for (let y = 0; y < canvas.height; y += step) {
-		for (let x = 0; x < canvas.width; x += step) {
+	const s = step || (IS_DESKTOP ? 4 : 5);
+	for (let y = 0; y < canvas.height; y += s) {
+		for (let x = 0; x < canvas.width; x += s) {
 			const idx = (y * canvas.width + x) * 4;
 			if (imageData.data[idx] > 128) {
 				pixels.push([x / canvas.width, y / canvas.height]);
@@ -1065,9 +1065,9 @@ function launchShape(content, options) {
 	options = options || {};
 	const fontSize = options.fontSize || (IS_DESKTOP ? 200 : 120);
 	const fontFamily = options.fontFamily || '"Arial Black", "Impact", Arial, sans-serif';
-	const perChar = options.perChar || (IS_DESKTOP ? 140 : 70);
+	const perChar = options.perChar || (IS_DESKTOP ? 500 : 250);
 	const colorMode = options.colorMode || 'gold';
-	const centerY = options.centerY || 0.35;
+	const centerY = options.centerY || 0.42;
 	const widthScale = options.widthScale || 0.8;
 	const heightScale = options.heightScale || 0.55;
 	const stagger = options.stagger || 450;
@@ -1079,14 +1079,19 @@ function launchShape(content, options) {
 	const cycleColors = [COLOR.Gold, COLOR.White];
 
 	chars.forEach(function(ch, i) {
-		const pixels = getShapePixels(ch, fontSize, fontFamily);
+		// 2D grid sampling (step) gives uniform coverage without diagonal aliasing
+		const pixels = getShapePixels(ch, fontSize, fontFamily, options.step);
 
-		// Uniform stride subsample for even stroke coverage (clearer glyphs)
+		// Safety cap only: random subsample (avoids diagonal moire of stride)
 		let pts = pixels;
 		if (pixels.length > perChar) {
-			const stride = Math.ceil(pixels.length / perChar);
-			pts = [];
-			for (let k = 0; k < pixels.length; k += stride) pts.push(pixels[k]);
+			const idx = [];
+			for (let k = 0; k < pixels.length; k++) idx.push(k);
+			for (let k = idx.length - 1; k > 0; k--) {
+				const j = Math.floor(Math.random() * (k + 1));
+				const t = idx[k]; idx[k] = idx[j]; idx[j] = t;
+			}
+			pts = idx.slice(0, perChar).map(k => pixels[k]);
 		}
 
 		// This character's horizontal slot
@@ -1108,15 +1113,18 @@ function launchShape(content, options) {
 			const cx = charCenter * w;
 			const cy = centerY * h;
 			const launchDistance = h - cy;
-			const launchVelocity = Math.pow(launchDistance * 0.04, 0.64);
 			const cometColor = colorMode === 'gold' ? COLOR.Gold : COLOR.White;
 
-			const comet = Star.add(cx, h, cometColor, Math.PI, launchVelocity, launchVelocity * 400);
+			// Comet flies straight up to burst point (~1.2s), then explodes
+			const comet = Star.add(cx, h, cometColor, Math.PI, 0.01, 5000);
 			comet.heavy = true;
-			comet.spinRadius = MyMath.random(0.32, 0.85);
+			comet.noGravity = true;
 			comet.sparkFreq = 32 / quality;
 			comet.sparkLife = 320;
 			comet.sparkLifeVariation = 3;
+			comet.flyTarget = { x: cx, y: cy };
+			comet.flySpeed = launchDistance / 70;
+			comet.burstOnArrive = true;
 
 			// Burst: radial explosion + particles fly out to form the character
 			comet.onDeath = function() {
@@ -1143,7 +1151,7 @@ function launchShape(content, options) {
 						cx, cy, t.color,
 						Math.atan2(dy, dx),
 						0.01,
-						3500 + Math.random() * 1000
+						5000 + Math.random() * 1000
 					);
 					star.noGravity = true;
 					star.sparkFreq = 0;
@@ -1158,30 +1166,36 @@ function launchShape(content, options) {
 	return n * stagger + 8000;
 }
 
-// Predefined sheep pixel art (16x16 grid)
+// Cute cartoon sheep pixel art: '#'=white wool, 'o'=gold head/ears/legs
 const sheepPixels = (function() {
 	const grid = [
-		'................',
-		'....######......',
-		'...########.....',
-		'..##########....',
-		'..##########....',
-		'..##########....',
-		'...########.....',
-		'....######......',
-		'.....####.......',
-		'....######......',
-		'...########.....',
-		'..##########....',
-		'..##......##....',
-		'..##......##....',
-		'................',
-		'................'
+		'..........................',
+		'........#########.........',
+		'......#############.......',
+		'.....###############......',
+		'..o..################.....',
+		'.ooo.#################....',
+		'.oooo#################....',
+		'.o.o##################....',
+		'.oooo#################....',
+		'.ooo.#################....',
+		'..o..################.....',
+		'.....###############......',
+		'......#############.......',
+		'........#########.........',
+		'.......oo..oo..oo..oo.....',
+		'.......oo..oo..oo..oo.....',
+		'.......oo..oo..oo..oo.....',
+		'..........................',
+		'..........................',
+		'..........................'
 	];
+	const W = 26, H = 20;
 	const pts = [];
-	for (let y = 0; y < grid.length; y++) {
-		for (let x = 0; x < grid[y].length; x++) {
-			if (grid[y][x] === '#') pts.push([x / 16, y / 16]);
+	for (let y = 0; y < H; y++) {
+		for (let x = 0; x < W; x++) {
+			const ch = grid[y][x];
+			if (ch === '#' || ch === 'o') pts.push({ x: x / W, y: y / H, wool: ch === '#' });
 		}
 	}
 	return pts;
@@ -1189,38 +1203,33 @@ const sheepPixels = (function() {
 
 function launchSheepShape(options) {
 	options = options || {};
-	const maxParticles = IS_DESKTOP ? 200 : 100;
-	const centerY = options.centerY || 0.35;
-	const widthScale = 0.35;
+	const centerY = options.centerY || 0.42;
+	const widthScale = 0.42;
 	const heightScale = 0.5;
 	const w = stageW;
 	const h = stageH;
-	const cycleColors = [COLOR.White, COLOR.Gold];
 
-	let pts = sheepPixels;
-	if (pts.length > maxParticles) {
-		pts = pts.slice(0, maxParticles);
-	}
-
-	const targets = pts.map(function(p, i) {
+	const targets = sheepPixels.map(function(p) {
 		return {
-			x: (0.5 + (p[0] - 0.5) * widthScale) * w,
-			y: (centerY + (p[1] - 0.5) * heightScale) * h,
-			color: cycleColors[i % cycleColors.length]
+			x: (0.5 + (p.x - 0.5) * widthScale) * w,
+			y: (centerY + (p.y - 0.5) * heightScale) * h,
+			color: p.wool ? COLOR.White : COLOR.Gold
 		};
 	});
 
 	const cx = w / 2;
 	const cy = centerY * h;
 	const launchDistance = h - cy;
-	const launchVelocity = Math.pow(launchDistance * 0.04, 0.64);
 
-	const comet = Star.add(cx, h, COLOR.White, Math.PI, launchVelocity, launchVelocity * 400);
+	const comet = Star.add(cx, h, COLOR.White, Math.PI, 0.01, 5000);
 	comet.heavy = true;
-	comet.spinRadius = MyMath.random(0.32, 0.85);
+	comet.noGravity = true;
 	comet.sparkFreq = 32 / quality;
 	comet.sparkLife = 320;
 	comet.sparkLifeVariation = 3;
+	comet.flyTarget = { x: cx, y: cy };
+	comet.flySpeed = launchDistance / 70;
+	comet.burstOnArrive = true;
 
 	comet.onDeath = function() {
 		BurstFlash.add(cx, cy, 70);
@@ -1241,7 +1250,7 @@ function launchSheepShape(options) {
 			const dy = t.y - cy;
 			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
 			const star = Star.add(cx, cy, t.color, Math.atan2(dy, dx),
-				0.01, 3500 + Math.random() * 1000);
+				0.01, 5000 + Math.random() * 1000);
 			star.noGravity = true;
 			star.sparkFreq = 0;
 			star.flyTarget = { x: t.x, y: t.y };
@@ -1258,15 +1267,15 @@ function seqText2027() {
 		fontSize: IS_DESKTOP ? 200 : 120,
 		fontFamily: '"Arial Black", "Impact", Arial, sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 220 : 110,
+		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.8,
 		heightScale: 0.7,
-		centerY: 0.35
+		centerY: 0.42
 	});
 }
 
 function seqSheep() {
-	return launchSheepShape({ centerY: 0.35 });
+	return launchSheepShape({ centerY: 0.42 });
 }
 
 function seqBlessing() {
@@ -1274,10 +1283,10 @@ function seqBlessing() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 400 : 200,
+		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
 		heightScale: 0.5,
-		centerY: 0.35
+		centerY: 0.42
 	});
 }
 
@@ -1286,10 +1295,10 @@ function seqHappyNewYear() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'cycle',
-		perChar: IS_DESKTOP ? 400 : 200,
+		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
 		heightScale: 0.5,
-		centerY: 0.35
+		centerY: 0.42
 	});
 }
 
@@ -1298,10 +1307,10 @@ function seqGongXi() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 400 : 200,
+		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
 		heightScale: 0.5,
-		centerY: 0.35
+		centerY: 0.42
 	});
 }
 
@@ -1310,18 +1319,18 @@ function seqWanShi() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'cycle',
-		perChar: IS_DESKTOP ? 400 : 200,
+		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
 		heightScale: 0.5,
-		centerY: 0.35
+		centerY: 0.42
 	});
 }
 
 function seqShowcase() {
 	var t = 0;
-	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 220 : 110, widthScale: 0.8, heightScale: 0.7, centerY: 0.35 });
-	t += launchSheepShape({ centerY: 0.35 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 400 : 200, widthScale: 0.7, heightScale: 0.5, centerY: 0.35 });
+	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
+	t += launchSheepShape({ centerY: 0.42 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.7, heightScale: 0.5, centerY: 0.42 });
 	return t + 2000;
 }
 
@@ -1355,6 +1364,12 @@ function startSequence() {
 	if (shapeRound === 1) {
 		shapeRound = 2;
 		return seqBlessing();
+	}
+	
+	// Round 3: cartoon sheep
+	if (shapeRound === 2) {
+		shapeRound = 3;
+		return seqSheep();
 	}
 	
 	if (finaleSelector()) {
@@ -1594,6 +1609,7 @@ function update(frameTime, lag) {
 						star.speedX = 0;
 						star.speedY = 0;
 						star.flyTarget = null;
+						if (star.burstOnArrive) star.life = 0;  // die next frame -> onDeath burst
 					} else {
 						star.x += dx / dist * step;
 						star.y += dy / dist * step;
