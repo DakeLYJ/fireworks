@@ -132,13 +132,13 @@
 <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/Stage%400.1.4.js'></script>
 <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/MyMath.js'></script><script  src="./script.js?v=2027c"></script>
 
-<!-- BGM: single loop, plays on entry; speaker button = mute toggle -->
-<video id="bgm-video" loop preload="auto" playsinline webkit-playsinline x5-playsinline style="position:fixed;left:-9999px;top:0;width:320px;height:240px">
-  <source src="./bgm/bgm.mp4" type="video/mp4">
-</video>
+<!-- BGM: pure audio (m4a), single loop; speaker = mute toggle -->
+<audio id="bgm-audio" loop preload="auto">
+  <source src="./bgm/bgm.m4a" type="audio/mp4">
+</audio>
 <script>
 (function(){
-  var bgm = document.getElementById('bgm-video');
+  var bgm = document.getElementById('bgm-audio');
   bgm.volume = 0.5;
   bgm.muted = false;
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
@@ -151,7 +151,6 @@
     play();
     if (window.__resumeFireworkAudio) window.__resumeFireworkAudio();
   }
-  // WeChat unlock paths
   if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
     window.WeixinJSBridge.invoke('getNetworkType', {}, function(){ unlock(); });
   }
@@ -161,7 +160,6 @@
       window.WeixinJSBridge.invoke('getNetworkType', {}, function(){ unlock(); });
     }
   }, false);
-  // Last-resort: first real touch (natural in WeChat) unlocks audio
   function once(){ unlock(); document.removeEventListener('touchstart', once); document.removeEventListener('pointerdown', once); }
   document.addEventListener('touchstart', once, { passive: true });
   document.addEventListener('pointerdown', once, { passive: true });
@@ -191,7 +189,7 @@
     L.push('dpr=' + (window.mainStage ? mainStage.dpr : '?') + ' stage=' + (window.stageW||'?') + 'x' + (window.stageH||'?') + ' mob=' + (window.IS_MOBILE||'?'));
     L.push('leaf=' + (window.leafPoints ? leafPoints.map(function(x){return x?x.length:0;}).join(',') : 'undef'));
     L.push('sheep=' + (window.sheepPoints ? sheepPoints.length : 0));
-    var v = document.getElementById('bgm-video');
+    var v = document.getElementById('bgm-audio');
     L.push('bgm paused=' + (v?v.paused:'?') + ' muted=' + (v?v.muted:'?') + ' t=' + (v?v.currentTime.toFixed(1):'?'));
     L.push('audioCtx=' + (window.soundManager && soundManager.ctx ? soundManager.ctx.state : '?'));
     L.push('img ' + imgStat('./sheep.png') + ' ' + imgStat('./leaf1.png'));
