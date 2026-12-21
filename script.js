@@ -1082,6 +1082,7 @@ function getShapePixels(content, fontSize, fontFamily, step, weight) {
 			}
 		}
 	}
+	pixels.aspect = canvas.height / canvas.width;   // preserve glyph aspect on all screens
 	return pixels;
 }
 
@@ -1119,13 +1120,17 @@ function launchShape(content, options) {
 			pts = idx.slice(0, perChar).map(k => pixels[k]);
 		}
 
-		// This character's horizontal slot
+		// This character's horizontal slot; preserve glyph aspect (no stretch on mobile)
 		const charCenter = 0.5 + (i - (n - 1) / 2) * (widthScale / n);
-		const slotW = (widthScale / n) * 0.92;
+		const aspect = pixels.aspect || 1.5;
+		let charW = (widthScale / n) * 0.92 * w;
+		let charH = charW * aspect;
+		const maxH = heightScale * h;
+		if (charH > maxH) { charH = maxH; charW = charH / aspect; }
 
 		const targets = pts.map(function(p, k) {
-			const sx = (charCenter + (p[0] - 0.5) * slotW) * w;
-			const sy = (centerY + (p[1] - 0.5) * heightScale) * h;
+			const sx = charCenter * w + (p[0] - 0.5) * charW;
+			const sy = centerY * h + (p[1] - 0.5) * charH;
 			var c;
 			if (colorMode === 'gold') c = COLOR.Gold;
 			else if (colorMode === 'white') c = COLOR.White;
@@ -1362,6 +1367,14 @@ let sheepPoints = null;
 
 function launchPointShape(points, options) {
 	options = options || {};
+	const pts = typeof points === 'function' ? points() : points;
+	// Image may still be loading on slow mobile networks: retry until ready
+	if (!pts || !pts.length) {
+		options._tries = (options._tries || 0) + 1;
+		if (options._tries > 25) return 1000;
+		setTimeout(function() { launchPointShape(points, options); }, 400);
+		return 4400;
+	}
 	const centerY = options.centerY || 0.42;
 	const w = stageW;
 	const h = stageH;
@@ -1371,7 +1384,7 @@ function launchPointShape(points, options) {
 
 	// Map shape points to screen (firework outline)
 	const size = Math.min(w * (options.widthScale || 0.5), h * (options.heightScale || 0.72));
-	const targets = (points || []).map(function(p) {
+	const targets = pts.map(function(p) {
 		return {
 			x: cx + (p.x - 0.5) * size,
 			y: cy + (p.y - 0.5) * size,
@@ -1479,14 +1492,14 @@ function seqText2027() {
 	});
 }
 
-function seqLeaf1() { return launchPointShape(leafPoints[0], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
-function seqLeaf2() { return launchPointShape(leafPoints[1], { centerY: 0.45, widthScale: 0.55, heightScale: 0.75 }); }
-function seqLeaf3() { return launchPointShape(leafPoints[2], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
-function seqLeaf4() { return launchPointShape(leafPoints[3], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
-function seqLeaf5() { return launchPointShape(leafPoints[4], { centerY: 0.45, widthScale: 0.5, heightScale: 0.7 }); }
+function seqLeaf1() { return launchPointShape(function(){return leafPoints[0];}, { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
+function seqLeaf2() { return launchPointShape(function(){return leafPoints[1];}, { centerY: 0.45, widthScale: 0.55, heightScale: 0.75 }); }
+function seqLeaf3() { return launchPointShape(function(){return leafPoints[2];}, { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
+function seqLeaf4() { return launchPointShape(function(){return leafPoints[3];}, { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
+function seqLeaf5() { return launchPointShape(function(){return leafPoints[4];}, { centerY: 0.45, widthScale: 0.5, heightScale: 0.7 }); }
 
 function seqSheep() {
-	return launchPointShape(sheepPoints, { centerY: 0.42 });
+	return launchPointShape(function(){return sheepPoints;}, { centerY: 0.42 });
 }
 
 function seqBlessing() {
@@ -1548,7 +1561,7 @@ function seqWanShi() {
 function seqShowcase() {
 	var t = 0;
 	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
-	t += launchPointShape(sheepPoints, { centerY: 0.42 });
+	t += launchPointShape(function(){return sheepPoints;}, { centerY: 0.42 });
 	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.75, heightScale: 0.55, centerY: 0.42 });
 	return t + 2000;
 }
