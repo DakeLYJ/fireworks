@@ -2852,4 +2852,6 @@ if (IS_HEADER) {
 	}, 0);
 	// Attempt to unlock audio on full load so fireworks sound without any click
 	window.addEventListener('load', () => soundManager.resumeAll());
+	// Exposed for WeChat WeixinJSBridgeReady unlock
+	window.__resumeFireworkAudio = function() { soundManager.resumeAll(); };
 }
