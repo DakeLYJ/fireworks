@@ -1375,7 +1375,7 @@ let sheepPoints = null;
 		}
 		sheepPoints = pts;
 	};
-	loadWithFallback(img, ASSET_CDN + 'sheep.jpg', './sheep.jpg', 3500, onSheepLoad);
+	loadWithFallback(img, './sheep.jpg', ASSET_CDN + 'sheep.jpg', 3500, onSheepLoad);
 })();
 
 function launchPointShape(points, options) {
@@ -1493,7 +1493,7 @@ const leafPoints = [null, null, null, null, null];
 	for (let n = 1; n <= 5; n++) {
 		(function(idx) {
 			const img = new Image();
-			loadWithFallback(img, ASSET_CDN + 'leaf' + idx + '.jpg', './leaf' + idx + '.jpg', 3500, function() { extract(img, idx-1); });
+			loadWithFallback(img, './leaf' + idx + '.jpg', ASSET_CDN + 'leaf' + idx + '.jpg', 3500, function() { extract(img, idx-1); });
 		})(n);
 	}
 })();
