@@ -5,6 +5,8 @@ console.clear();
 // and snowballs way beyond its intended size. It's a little clunky
 // reading/working on this single file, but here it is anyways :)
 
+// Faster asset CDN for China / WeChat networks; falls back to same-origin files
+const ASSET_CDN = 'https://cdn.jsdelivr.net/gh/dakelyj/fireworks@main/';
 const IS_MOBILE = window.innerWidth <= 640;
 const IS_DESKTOP = window.innerWidth > 800;
 const IS_HEADER = IS_DESKTOP && window.innerHeight < 300;
@@ -1364,7 +1366,8 @@ let sheepPoints = null;
 		}
 		sheepPoints = pts;
 	};
-	img.src = './sheep.png';
+	img.src = ASSET_CDN + 'sheep.jpg';
+	img.onerror = function() { img.onerror = null; img.src = './sheep.jpg'; };
 })();
 
 function launchPointShape(points, options) {
@@ -1483,7 +1486,8 @@ const leafPoints = [null, null, null, null, null];
 		(function(idx) {
 			const img = new Image();
 			img.onload = function() { extract(img, idx-1); };
-			img.src = './leaf' + idx + '.png';
+			img.src = ASSET_CDN + 'leaf' + idx + '.jpg';
+			img.onerror = function() { img.onerror = null; img.src = './leaf' + idx + '.jpg'; };
 		})(n);
 	}
 })();
