@@ -1262,22 +1262,77 @@ const sheepPixels = (function() {
 	return pts;
 })();
 
+// Load the EXACT reference sheep image, strip red/black background via flood fill
+let sheepCanvas = null;
+let sheepDisplay = null;
+(function loadSheepImage() {
+	const img = new Image();
+	img.onload = function() {
+		const S = 320;
+		const c = document.createElement('canvas');
+		c.width = S; c.height = S;
+		const ctx = c.getContext('2d');
+		const scale = Math.min(S / img.width, S / img.height);
+		const dw = img.width * scale, dh = img.height * scale;
+		ctx.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+		const id = ctx.getImageData(0, 0, S, S);
+		const d = id.data;
+		const isBg = function(i) {
+			if (d[i+3] < 10) return true;
+			const r = d[i], g = d[i+1], b = d[i+2];
+			return (r > 120 && g < 80 && b < 80) || (r < 60 && g < 60 && b < 60);
+		};
+		const seen = new Uint8Array(S * S);
+		const stack = [];
+		for (let x = 0; x < S; x++) { stack.push(x); stack.push((S-1)*S + x); }
+		for (let y = 0; y < S; y++) { stack.push(y*S); stack.push(y*S + S-1); }
+		while (stack.length) {
+			const p = stack.pop();
+			if (p < 0 || p >= S*S || seen[p]) continue;
+			seen[p] = 1;
+			const i = p * 4;
+			if (!isBg(i)) continue;
+			d[i+3] = 0;
+			const x = p % S, y = (p / S) | 0;
+			if (x > 0) stack.push(p-1);
+			if (x < S-1) stack.push(p+1);
+			if (y > 0) stack.push(p-S);
+			if (y < S-1) stack.push(p+S);
+		}
+		ctx.putImageData(id, 0, 0);
+		// Keep only the largest connected component (the sheep), drop bg islands/emblem
+		const lab = new Int32Array(S * S).fill(-1);
+		let bestLab = -1, bestSize = 0, curLab = 0;
+		for (let start = 0; start < S * S; start++) {
+			if (lab[start] !== -1 || d[start*4+3] === 0) continue;
+			const q = [start]; lab[start] = curLab; let size = 0;
+			while (q.length) {
+				const p = q.pop(); size++;
+				const x = p % S, y = (p / S) | 0;
+				const nb = [p-1, p+1, p-S, p+S];
+				const ok = [x > 0, x < S-1, y > 0, y < S-1];
+				for (let k = 0; k < 4; k++) {
+					const np = nb[k];
+					if (ok[k] && lab[np] === -1 && d[np*4+3] > 0) { lab[np] = curLab; q.push(np); }
+				}
+			}
+			if (size > bestSize) { bestSize = size; bestLab = curLab; }
+			curLab++;
+		}
+		for (let p = 0; p < S * S; p++) {
+			if (d[p*4+3] > 0 && lab[p] !== bestLab) d[p*4+3] = 0;
+		}
+		ctx.putImageData(id, 0, 0);
+		sheepCanvas = c;
+	};
+	img.src = './sheep.png';
+})();
+
 function launchSheepShape(options) {
 	options = options || {};
 	const centerY = options.centerY || 0.42;
-	const widthScale = 0.55;
-	const heightScale = 0.6;
 	const w = stageW;
 	const h = stageH;
-
-	const targets = sheepPixels.map(function(p) {
-		return {
-			x: (0.5 + (p.x - 0.5) * widthScale) * w,
-			y: (centerY + (p.y - 0.5) * heightScale) * h,
-			color: p.color
-		};
-	});
-
 	const cx = w / 2;
 	const cy = centerY * h;
 	const launchDistance = h - cy;
@@ -1306,20 +1361,11 @@ function launchSheepShape(options) {
 			bs.sparkColor = COLOR.White;
 			bs.sparkTimer = Math.random() * 60;
 		}
-		targets.forEach(function(t) {
-			const dx = t.x - cx;
-			const dy = t.y - cy;
-			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
-			const star = Star.add(cx, cy, t.color, Math.atan2(dy, dx),
-				0.01, 4000 + Math.random() * 400);
-			star.noGravity = true;
-			star.sparkFreq = 0;
-			star.flyTarget = { x: t.x, y: t.y };
-			star.flySpeed = dist / 22;
-		});
+		// Reveal the EXACT reference sheep image
+		sheepDisplay = { life: 0, maxLife: 4200, centerY: centerY };
 		soundManager.playSound('burstSmall');
 	};
-	return 3500;
+	return 4800;
 }
 
 // Shape sequences
@@ -1412,8 +1458,8 @@ const sequences = [
 ];
 
 
-// Fixed show playlist: 2027 -> 新年快乐 -> 羊 -> random x2 -> 2027 -> 升职加薪 -> random
-const shapePlaylist = ['2027', 'xinnian', 'sheep', 'rand', 'rand', '2027', 'shengzhi', 'rand'];
+// Fixed opening: 2027 -> 新年快乐 -> 羊 -> random x2 -> 2027 -> 升职加薪, then always random
+const shapePlaylist = ['2027', 'xinnian', 'sheep', 'rand', 'rand', '2027', 'shengzhi'];
 let playlistIdx = 0;
 const finaleCount = 32;
 let currentFinaleCount = 0;
@@ -1434,10 +1480,11 @@ function startSequence() {
 		}
 	}
 	
-	const item = shapePlaylist[playlistIdx % shapePlaylist.length];
-	playlistIdx++;
-	
 	if (IS_HEADER) return randomNormalSeq();
+	
+	if (playlistIdx >= shapePlaylist.length) return randomNormalSeq();
+	const item = shapePlaylist[playlistIdx];
+	playlistIdx++;
 	
 	switch (item) {
 		case '2027': return seqText2027();
@@ -1824,6 +1871,25 @@ function render(speed) {
 		mainCtx.fillStyle = COLOR.Blue;
 		mainCtx.fillRect(0, height - speedBarHeight, width * simSpeed, speedBarHeight);
 		mainCtx.globalAlpha = 1;
+	}
+	
+	// Draw the exact reference sheep image (fades in after burst, fades out)
+	if (sheepDisplay && sheepCanvas) {
+		sheepDisplay.life += 16;
+		if (sheepDisplay.life >= sheepDisplay.maxLife) {
+			sheepDisplay = null;
+		} else {
+			let alpha = 1;
+			if (sheepDisplay.life < 400) alpha = sheepDisplay.life / 400;
+			else if (sheepDisplay.life > sheepDisplay.maxLife - 700) alpha = Math.max(0, (sheepDisplay.maxLife - sheepDisplay.life) / 700);
+			const size = Math.min(width * 0.45, height * 0.7);
+			const sx = (width - size) / 2;
+			const sy = height * sheepDisplay.centerY - size / 2;
+			mainCtx.save();
+			mainCtx.globalAlpha = alpha;
+			mainCtx.drawImage(sheepCanvas, sx, sy, size, size);
+			mainCtx.restore();
+		}
 	}
 	
 	
