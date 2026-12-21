@@ -1067,7 +1067,7 @@ function launchShape(content, options) {
 	const fontFamily = options.fontFamily || '"Arial Black", "Impact", Arial, sans-serif';
 	const perChar = options.perChar || (IS_DESKTOP ? 140 : 70);
 	const colorMode = options.colorMode || 'gold';
-	const centerY = options.centerY || 0.45;
+	const centerY = options.centerY || 0.35;
 	const widthScale = options.widthScale || 0.8;
 	const heightScale = options.heightScale || 0.55;
 	const stagger = options.stagger || 450;
@@ -1081,16 +1081,12 @@ function launchShape(content, options) {
 	chars.forEach(function(ch, i) {
 		const pixels = getShapePixels(ch, fontSize, fontFamily);
 
-		// Subsample to limit particles per character
+		// Uniform stride subsample for even stroke coverage (clearer glyphs)
 		let pts = pixels;
 		if (pixels.length > perChar) {
-			const indices = [];
-			for (let k = 0; k < pixels.length; k++) indices.push(k);
-			for (let k = indices.length - 1; k > 0; k--) {
-				const j = Math.floor(Math.random() * (k + 1));
-				const tmp = indices[k]; indices[k] = indices[j]; indices[j] = tmp;
-			}
-			pts = indices.slice(0, perChar).map(k => pixels[k]);
+			const stride = Math.ceil(pixels.length / perChar);
+			pts = [];
+			for (let k = 0; k < pixels.length; k += stride) pts.push(pixels[k]);
 		}
 
 		// This character's horizontal slot
@@ -1147,7 +1143,7 @@ function launchShape(content, options) {
 						cx, cy, t.color,
 						Math.atan2(dy, dx),
 						0.01,
-						6000 + Math.random() * 2000
+						3500 + Math.random() * 1000
 					);
 					star.noGravity = true;
 					star.sparkFreq = 0;
@@ -1194,7 +1190,7 @@ const sheepPixels = (function() {
 function launchSheepShape(options) {
 	options = options || {};
 	const maxParticles = IS_DESKTOP ? 200 : 100;
-	const centerY = options.centerY || 0.40;
+	const centerY = options.centerY || 0.35;
 	const widthScale = 0.35;
 	const heightScale = 0.5;
 	const w = stageW;
@@ -1245,7 +1241,7 @@ function launchSheepShape(options) {
 			const dy = t.y - cy;
 			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
 			const star = Star.add(cx, cy, t.color, Math.atan2(dy, dx),
-				0.01, 6000 + Math.random() * 2000);
+				0.01, 3500 + Math.random() * 1000);
 			star.noGravity = true;
 			star.sparkFreq = 0;
 			star.flyTarget = { x: t.x, y: t.y };
@@ -1262,15 +1258,15 @@ function seqText2027() {
 		fontSize: IS_DESKTOP ? 200 : 120,
 		fontFamily: '"Arial Black", "Impact", Arial, sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 180 : 90,
+		perChar: IS_DESKTOP ? 220 : 110,
 		widthScale: 0.8,
 		heightScale: 0.7,
-		centerY: 0.40
+		centerY: 0.35
 	});
 }
 
 function seqSheep() {
-	return launchSheepShape({ centerY: 0.40 });
+	return launchSheepShape({ centerY: 0.35 });
 }
 
 function seqBlessing() {
@@ -1278,10 +1274,10 @@ function seqBlessing() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 300 : 150,
+		perChar: IS_DESKTOP ? 400 : 200,
 		widthScale: 0.7,
 		heightScale: 0.5,
-		centerY: 0.40
+		centerY: 0.35
 	});
 }
 
@@ -1290,10 +1286,10 @@ function seqHappyNewYear() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'cycle',
-		perChar: IS_DESKTOP ? 300 : 150,
+		perChar: IS_DESKTOP ? 400 : 200,
 		widthScale: 0.7,
 		heightScale: 0.5,
-		centerY: 0.40
+		centerY: 0.35
 	});
 }
 
@@ -1302,10 +1298,10 @@ function seqGongXi() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 300 : 150,
+		perChar: IS_DESKTOP ? 400 : 200,
 		widthScale: 0.7,
 		heightScale: 0.5,
-		centerY: 0.40
+		centerY: 0.35
 	});
 }
 
@@ -1314,18 +1310,18 @@ function seqWanShi() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'cycle',
-		perChar: IS_DESKTOP ? 300 : 150,
+		perChar: IS_DESKTOP ? 400 : 200,
 		widthScale: 0.7,
 		heightScale: 0.5,
-		centerY: 0.40
+		centerY: 0.35
 	});
 }
 
 function seqShowcase() {
 	var t = 0;
-	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 180 : 90, widthScale: 0.8, heightScale: 0.7, centerY: 0.40 });
-	t += launchSheepShape({ centerY: 0.40 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 300 : 150, widthScale: 0.7, heightScale: 0.5, centerY: 0.40 });
+	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 220 : 110, widthScale: 0.8, heightScale: 0.7, centerY: 0.35 });
+	t += launchSheepShape({ centerY: 0.35 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 400 : 200, widthScale: 0.7, heightScale: 0.5, centerY: 0.35 });
 	return t + 2000;
 }
 
@@ -1339,6 +1335,7 @@ const sequences = [
 
 
 let isFirstSeq = true;
+let shapeRound = 0;
 const finaleCount = 32;
 let currentFinaleCount = 0;
 function startSequence() {
@@ -1349,8 +1346,15 @@ function startSequence() {
 		}
 		else {
 			// Opening: show "2027" in fireworks
+			shapeRound = 1;
 			return seqText2027();
 		}
+	}
+	
+	// Round right after "2027": show the blessing
+	if (shapeRound === 1) {
+		shapeRound = 2;
+		return seqBlessing();
 	}
 	
 	if (finaleSelector()) {
@@ -1731,14 +1735,14 @@ function render(speed) {
 			if (star.visible) {
 				if (star.noGravity) {
 					// Shape particles: draw as bright dot on both canvases
-					trailsCtx.moveTo(star.x - 3, star.y);
-					trailsCtx.lineTo(star.x + 3, star.y);
-					trailsCtx.moveTo(star.x, star.y - 3);
-					trailsCtx.lineTo(star.x, star.y + 3);
-					mainCtx.moveTo(star.x - 3, star.y);
-					mainCtx.lineTo(star.x + 3, star.y);
-					mainCtx.moveTo(star.x, star.y - 3);
-					mainCtx.lineTo(star.x, star.y + 3);
+					trailsCtx.moveTo(star.x - 4, star.y);
+					trailsCtx.lineTo(star.x + 4, star.y);
+					trailsCtx.moveTo(star.x, star.y - 4);
+					trailsCtx.lineTo(star.x, star.y + 4);
+					mainCtx.moveTo(star.x - 4, star.y);
+					mainCtx.lineTo(star.x + 4, star.y);
+					mainCtx.moveTo(star.x, star.y - 4);
+					mainCtx.lineTo(star.x, star.y + 4);
 				} else {
 					trailsCtx.moveTo(star.x, star.y);
 					trailsCtx.lineTo(star.prevX, star.prevY);
