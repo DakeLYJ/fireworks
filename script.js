@@ -1108,7 +1108,7 @@ function launchShape(content, options) {
 
 	chars.forEach(function(ch, i) {
 		// 2D grid sampling (step) gives uniform coverage without diagonal aliasing
-		const pixels = getShapePixels(ch, fontSize, fontFamily, (options.step || 4) + (IS_MOBILE ? 1 : 0), options.weight);
+		const pixels = getShapePixels(ch, fontSize, fontFamily, (options.step || 4) + (IS_MOBILE ? 2 : 0), options.weight);
 
 		// Safety cap only: random subsample (avoids diagonal moire of stride)
 		let pts = pixels;
@@ -1420,8 +1420,9 @@ function launchPointShape(points, options) {
 			bs.sparkColor = COLOR.White;
 			bs.sparkTimer = Math.random() * 60;
 		}
-		// Firework particles fly out to trace the reference sheep
-		targets.forEach(function(t) {
+		// Firework particles fly out to trace the shape.
+		// Spawn in small batches across frames to avoid a single-frame lag spike.
+		const spawn = function(t) {
 			const dx = t.x - cx;
 			const dy = t.y - cy;
 			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
@@ -1431,7 +1432,13 @@ function launchPointShape(points, options) {
 			star.sparkFreq = 0;
 			star.flyTarget = { x: t.x, y: t.y };
 			star.flySpeed = dist / 22;
-		});
+		};
+		const BATCH = 350;
+		for (let s = 0; s < targets.length; s += BATCH) {
+			(function(batch, delay) {
+				setTimeout(function() { batch.forEach(spawn); }, delay);
+			})(targets.slice(s, s + BATCH), (s / BATCH) * 28);
+		}
 		soundManager.playSound('burstSmall');
 	};
 	return 4800;
@@ -1455,7 +1462,7 @@ const leafPoints = [null, null, null, null, null];
 		const d = id.data;
 		// Keep the ENTIRE image including background: sample every pixel, snap to palette
 		const pts = [];
-		const step = 3;   // dense sampling for clarity (all leaf images)
+		const step = IS_MOBILE ? 5 : 4;   // balance clarity vs particle count / performance
 		for (let y = 0; y < S; y += step) {
 			for (let x = 0; x < S; x += step) {
 				const i = (y*S + x)*4;
@@ -1488,8 +1495,8 @@ function seqText2027() {
 		fontFamily: '"Arial Rounded MT Bold", "Comic Sans MS", "Verdana", sans-serif',
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.8,
-		heightScale: 0.7,
+		widthScale: 0.95,
+		heightScale: 0.8,
 		centerY: 0.42
 	});
 }
@@ -1512,8 +1519,8 @@ function seqBlessing() {
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.75,
-		heightScale: 0.55,
+		widthScale: 0.9,
+		heightScale: 0.65,
 		centerY: 0.42
 	});
 }
@@ -1526,8 +1533,8 @@ function seqHappyNewYear() {
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.75,
-		heightScale: 0.55,
+		widthScale: 0.9,
+		heightScale: 0.65,
 		centerY: 0.42
 	});
 }
@@ -1540,8 +1547,8 @@ function seqGongXi() {
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.75,
-		heightScale: 0.55,
+		widthScale: 0.9,
+		heightScale: 0.65,
 		centerY: 0.42
 	});
 }
@@ -1554,8 +1561,8 @@ function seqWanShi() {
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.75,
-		heightScale: 0.55,
+		widthScale: 0.9,
+		heightScale: 0.65,
 		centerY: 0.42
 	});
 }
@@ -1564,7 +1571,7 @@ function seqShowcase() {
 	var t = 0;
 	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
 	t += launchPointShape(function(){return sheepPoints;}, { centerY: 0.42 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.75, heightScale: 0.55, centerY: 0.42 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.9, heightScale: 0.65, centerY: 0.42 });
 	return t + 2000;
 }
 
@@ -1953,11 +1960,8 @@ function render(speed) {
 		stars.forEach(star => {
 			if (!star.visible) return;
 			if (star.noGravity) {
-				// Shape particles: colored dot on trails canvas
-				trailsCtx.moveTo(star.x - dr, star.y);
-				trailsCtx.lineTo(star.x + dr, star.y);
-				trailsCtx.moveTo(star.x, star.y - dr);
-				trailsCtx.lineTo(star.x, star.y + dr);
+				// Shape particles: draw ONLY on main canvas (source-over, cleared each frame)
+				// to avoid costly 'lighten' accumulation on trails (mobile perf)
 				hasShape = true;
 			} else {
 				trailsCtx.moveTo(star.x, star.y);
