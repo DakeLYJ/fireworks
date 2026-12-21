@@ -142,8 +142,17 @@
   play();                        // autoplay on entry
   window.addEventListener('load', play);
   bgm.addEventListener('canplay', play);
+  // WeChat built-in browser: WeixinJSBridgeReady grants audio activation (no click needed)
+  function wxUnlock(){
+    if (!window.__bgmUserMuted) bgm.muted = false;
+    play();
+    if (window.__resumeFireworkAudio) window.__resumeFireworkAudio();
+  }
+  if (window.WeixinJSBridge) { wxUnlock(); }
+  else { document.addEventListener('WeixinJSBridgeReady', wxUnlock, false); }
   // Speaker button = pure mute / unmute toggle
   window.__setBgmMuted = function(m){
+    window.__bgmUserMuted = !!m;
     bgm.muted = !!m;
     if (!m) play();
   };
