@@ -1462,7 +1462,7 @@ const leafPoints = [null, null, null, null, null];
 		return { hex: h, r: parseInt(h.slice(1,3),16), g: parseInt(h.slice(3,5),16), b: parseInt(h.slice(5,7),16) };
 	});
 	function extract(img, idx) {
-		const S = 320;
+		const S = 360;
 		const c = document.createElement('canvas');
 		c.width = S; c.height = S;
 		const ctx = c.getContext('2d');
@@ -1473,7 +1473,7 @@ const leafPoints = [null, null, null, null, null];
 		const d = id.data;
 		// Keep the ENTIRE image including background: sample every pixel, snap to palette
 		const pts = [];
-		const step = IS_MOBILE ? 5 : 4;   // denser source (320px) for clearer leaf pictures
+		const step = IS_MOBILE ? 5 : 4;   // 360px extraction, dense for faithful tracing
 		for (let y = 0; y < S; y += step) {
 			for (let x = 0; x < S; x += step) {
 				const i = (y*S + x)*4;
@@ -1511,11 +1511,11 @@ function seqText2027() {
 	});
 }
 
-function seqLeaf1() { return launchPointShape(function(){return leafPoints[0];}, { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
-function seqLeaf2() { return launchPointShape(function(){return leafPoints[1];}, { centerY: 0.45, widthScale: 0.55, heightScale: 0.75 }); }
-function seqLeaf3() { return launchPointShape(function(){return leafPoints[2];}, { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
-function seqLeaf4() { return launchPointShape(function(){return leafPoints[3];}, { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
-function seqLeaf5() { return launchPointShape(function(){return leafPoints[4];}, { centerY: 0.45, widthScale: 0.5, heightScale: 0.7 }); }
+function seqLeaf1() { return launchPointShape(function(){return leafPoints[0];}, { centerY: 0.45, widthScale: 0.75, heightScale: 0.9 }); }
+function seqLeaf2() { return launchPointShape(function(){return leafPoints[1];}, { centerY: 0.45, widthScale: 0.68, heightScale: 0.85 }); }
+function seqLeaf3() { return launchPointShape(function(){return leafPoints[2];}, { centerY: 0.45, widthScale: 0.75, heightScale: 0.9 }); }
+function seqLeaf4() { return launchPointShape(function(){return leafPoints[3];}, { centerY: 0.45, widthScale: 0.68, heightScale: 0.85 }); }
+function seqLeaf5() { return launchPointShape(function(){return leafPoints[4];}, { centerY: 0.45, widthScale: 0.62, heightScale: 0.8 }); }
 
 function seqSheep() {
 	return launchPointShape(function(){return sheepPoints;}, { centerY: 0.42 });
