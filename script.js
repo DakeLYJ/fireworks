@@ -1144,6 +1144,8 @@ function launchShape(content, options) {
 					bs.sparkTimer = Math.random() * 60;
 				}
 				// Shape particles: start at burst center, fly to their outline position, freeze
+				// Staggered fade: first char starts dissipating ~0.2s after last char appears
+				const charLife = (n - 1 - i) * stagger + 1200 + i * 200 + (n === 1 ? 1500 : 0);
 				targets.forEach(function(t) {
 					const dx = t.x - cx;
 					const dy = t.y - cy;
@@ -1152,7 +1154,7 @@ function launchShape(content, options) {
 						cx, cy, t.color,
 						Math.atan2(dy, dx),
 						0.01,
-						4000 + Math.random() * 1000
+						charLife + Math.random() * 200
 					);
 					star.noGravity = true;
 					star.sparkFreq = 0;
@@ -1170,32 +1172,42 @@ function launchShape(content, options) {
 // Cute cartoon sheep pixel art: '#'=white wool, 'o'=gold head/ears/legs
 const sheepPixels = (function() {
 	const grid = [
-		'................................',
-		'................................',
-		'.........###...###...###........',
-		'........#################.......',
-		'.......###################......',
-		'......#####################.....',
-		'.....#######################....',
-		'....#########################...',
-		'.oo.##########################..',
-		'oooo###########################.',
-		'o.o#############################',
-		'oooo###########################.',
-		'.oo.##########################..',
-		'....#########################...',
-		'.....#######################....',
-		'......#####################.....',
-		'.......###################......',
-		'........#################.......',
-		'.........oo..oo..oo..oo.........',
-		'.........oo..oo..oo..oo.........',
-		'.........oo..oo..oo..oo.........',
-		'.........oo..oo..oo..oo.........',
+		'..oo......................oo..',
+		'.o..o....................o..o.',
+		'.o...o..###..###..###...o...o.',
+		'.o...o##################o...o.',
+		'..o..o##################o..o..',
+		'..oo..##################..oo..',
+		'......##################......',
+		'.....####################.....',
+		'.##..####################..##.',
+		'.###.####################.###.',
+		'.###.####################.###.',
+		'.##..####################..##.',
+		'.....####################.....',
+		'.....######oo......oo######.....',
+		'.....#####o..o....o..o#####.....',
+		'.....####################.....',
+		'.....###oo####oo####oo###.....',
+		'.....####################.....',
+		'.....#####oooooooooo#####.....',
+		'.....#####o........o#####.....',
+		'.oo..#####o........o#####..oo.',
+		'o..o.######oooooo######.o..o..',
+		'o..o.####################.o..o',
+		'.oo..oooooooooooooooooooo..oo.',
+		'.....oooooooooooooooooooo.....',
+		'.....oooooooooooooooooooo.....',
+		'......##################......',
+		'.....####################.....',
+		'.....####################.....',
+		'.....####################.....',
+		'.....####################.....',
+		'......##################......',
 		'................................',
 		'................................'
 	];
-	const W = 32, H = 24;
+	const W = 32, H = 34;
 	const pts = [];
 	for (let y = 0; y < H; y++) {
 		for (let x = 0; x < W; x++) {
@@ -1255,7 +1267,7 @@ function launchSheepShape(options) {
 			const dy = t.y - cy;
 			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
 			const star = Star.add(cx, cy, t.color, Math.atan2(dy, dx),
-				0.01, 4000 + Math.random() * 1000);
+				0.01, 3000 + Math.random() * 300);
 			star.noGravity = true;
 			star.sparkFreq = 0;
 			star.flyTarget = { x: t.x, y: t.y };
@@ -1270,7 +1282,7 @@ function launchSheepShape(options) {
 function seqText2027() {
 	return launchShape('2027', {
 		fontSize: IS_DESKTOP ? 200 : 120,
-		fontFamily: '"Arial Black", "Impact", Arial, sans-serif',
+		fontFamily: '"Arial Rounded MT Bold", "Comic Sans MS", "Verdana", sans-serif',
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.8,
@@ -1286,9 +1298,9 @@ function seqSheep() {
 function seqBlessing() {
 	return launchShape('\u5347\u804C\u52A0\u85AA', {
 		fontSize: IS_DESKTOP ? 140 : 85,
-		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
-		weight: 'normal',
-		step: 5,
+		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
+		weight: '600',
+		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
@@ -1300,9 +1312,9 @@ function seqBlessing() {
 function seqHappyNewYear() {
 	return launchShape('\u65B0\u5E74\u5FEB\u4E50', {
 		fontSize: IS_DESKTOP ? 140 : 85,
-		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
-		weight: 'normal',
-		step: 5,
+		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
+		weight: '600',
+		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
@@ -1314,9 +1326,9 @@ function seqHappyNewYear() {
 function seqGongXi() {
 	return launchShape('\u606D\u559C\u53D1\u8D22', {
 		fontSize: IS_DESKTOP ? 140 : 85,
-		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
-		weight: 'normal',
-		step: 5,
+		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
+		weight: '600',
+		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
@@ -1328,9 +1340,9 @@ function seqGongXi() {
 function seqWanShi() {
 	return launchShape('\u4E07\u4E8B\u5982\u610F', {
 		fontSize: IS_DESKTOP ? 140 : 85,
-		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
-		weight: 'normal',
-		step: 5,
+		fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif',
+		weight: '600',
+		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
@@ -1343,7 +1355,7 @@ function seqShowcase() {
 	var t = 0;
 	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
 	t += launchSheepShape({ centerY: 0.42 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.7, heightScale: 0.5, centerY: 0.42 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: '600', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.7, heightScale: 0.5, centerY: 0.42 });
 	return t + 2000;
 }
 
