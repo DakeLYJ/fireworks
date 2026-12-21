@@ -7,6 +7,14 @@ console.clear();
 
 // Faster asset CDN for China / WeChat networks; falls back to same-origin files
 const ASSET_CDN = 'https://cdn.jsdelivr.net/gh/dakelyj/fireworks@main/';
+function loadWithFallback(img, cdnPath, localPath, ms, cb) {
+	let done = false;
+	function useLocal() { if (done) return; done = true; img.onerror = null; img.src = localPath; }
+	img.onerror = useLocal;
+	img.onload = function() { done = true; if (cb) cb(); };
+	img.src = cdnPath;
+	setTimeout(function() { if (!img.complete) useLocal(); }, ms || 3500);
+}
 const IS_MOBILE = window.innerWidth <= 640;
 const IS_DESKTOP = window.innerWidth > 800;
 const IS_HEADER = IS_DESKTOP && window.innerHeight < 300;
@@ -1287,7 +1295,7 @@ const sheepPixels = (function() {
 let sheepPoints = null;
 (function loadSheepImage() {
 	const img = new Image();
-	img.onload = function() {
+	const onSheepLoad = function() {
 		const S = 320;
 		const c = document.createElement('canvas');
 		c.width = S; c.height = S;
@@ -1366,8 +1374,7 @@ let sheepPoints = null;
 		}
 		sheepPoints = pts;
 	};
-	img.src = ASSET_CDN + 'sheep.jpg';
-	img.onerror = function() { img.onerror = null; img.src = './sheep.jpg'; };
+	loadWithFallback(img, ASSET_CDN + 'sheep.jpg', './sheep.jpg', 3500, onSheepLoad);
 })();
 
 function launchPointShape(points, options) {
@@ -1485,9 +1492,7 @@ const leafPoints = [null, null, null, null, null];
 	for (let n = 1; n <= 5; n++) {
 		(function(idx) {
 			const img = new Image();
-			img.onload = function() { extract(img, idx-1); };
-			img.src = ASSET_CDN + 'leaf' + idx + '.jpg';
-			img.onerror = function() { img.onerror = null; img.src = './leaf' + idx + '.jpg'; };
+			loadWithFallback(img, ASSET_CDN + 'leaf' + idx + '.jpg', './leaf' + idx + '.jpg', 3500, function() { extract(img, idx-1); });
 		})(n);
 	}
 })();
