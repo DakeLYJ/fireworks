@@ -1048,7 +1048,7 @@ function getShapePixels(content, fontSize, fontFamily) {
 
 	const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 	const pixels = [];
-	const step = IS_DESKTOP ? 3 : 4;
+	const step = IS_DESKTOP ? 2 : 3;
 	for (let y = 0; y < canvas.height; y += step) {
 		for (let x = 0; x < canvas.width; x += step) {
 			const idx = (y * canvas.width + x) * 4;
@@ -1060,202 +1060,229 @@ function getShapePixels(content, fontSize, fontFamily) {
 	return pixels;
 }
 
-// Launch a shape (text or emoji) — fireworks rise from bottom, burst at text outline positions
+// Launch a shape — ONE shell rises, bursts into the text/emoji shape
 function launchShape(content, options) {
 	options = options || {};
-	const fontSize = options.fontSize || (IS_DESKTOP ? 130 : 80);
+	const fontSize = options.fontSize || (IS_DESKTOP ? 140 : 85);
 	const fontFamily = options.fontFamily || '"Russo One", "Microsoft YaHei", sans-serif';
-	const stepMs = options.stepMs || 40;
-	const maxBursts = options.maxBursts || 60;
-	const colorMode = options.colorMode || 'cycle';
+	const maxParticles = options.maxParticles || (IS_DESKTOP ? 250 : 120);
+	const colorMode = options.colorMode || 'gold';
 	const centerY = options.centerY || 0.35;
 	const widthScale = options.widthScale || 0.7;
-	const heightScale = options.heightScale || 0.2;
-	const spreadSize = options.spreadSize || 15;
+	const heightScale = options.heightScale || 0.22;
 
 	const pixels = getShapePixels(content, fontSize, fontFamily);
 
-	// Limit and subsample pixels
-	let bursts = pixels;
-	if (pixels.length > maxBursts) {
+	// Subsample to limit particle count
+	let pts = pixels;
+	if (pixels.length > maxParticles) {
 		const indices = [];
 		for (let i = 0; i < pixels.length; i++) indices.push(i);
 		for (let i = indices.length - 1; i > 0; i--) {
 			const j = Math.floor(Math.random() * (i + 1));
 			const tmp = indices[i]; indices[i] = indices[j]; indices[j] = tmp;
 		}
-		bursts = indices.slice(0, maxBursts).map(i => pixels[i]);
+		pts = indices.slice(0, maxParticles).map(i => pixels[i]);
 	}
-
-	// Sort left-to-right for a "drawing" effect
-	bursts.sort(function(a, b) { return a[0] - b[0] || a[1] - b[1]; });
 
 	const w = stageW;
 	const h = stageH;
-	const cycleColors = [COLOR.Gold, COLOR.White, COLOR.Red, COLOR.Green, COLOR.Blue, COLOR.Purple, COLOR.Gold];
+	const cycleColors = [COLOR.Gold, COLOR.White, COLOR.Red, COLOR.Green, COLOR.Blue, COLOR.Purple];
 
-	// For each text pixel, launch a shell from bottom that bursts at the text position
-	bursts.forEach(function(pixel, i) {
-		setTimeout(function() {
-			const screenX = 0.5 + (pixel[0] - 0.5) * widthScale;
-			const screenY = centerY + (pixel[1] - 0.5) * heightScale;
-			const burstX = screenX * w;
-			const burstY = screenY * h;
-
-			var burstColor;
-			if (colorMode === 'single') {
-				burstColor = options.color || COLOR.Gold;
-			} else if (colorMode === 'gold') {
-				burstColor = COLOR.Gold;
-			} else {
-				burstColor = cycleColors[i % cycleColors.length];
-			}
-
-			// Create a shell that launches from bottom and bursts at (burstX, burstY)
-			const shell = new Shell({
-				spreadSize: spreadSize,
-				starLife: 4500 + Math.random() * 1500,
-				starDensity: 0.3,
-				color: burstColor,
-				starCount: 5,
-				glitter: 'light',
-				glitterColor: burstColor
-			});
-
-			// Custom launch: burst directly at target position
-			const launchX = burstX;
-			const launchY = h;
-			const launchDistance = launchY - burstY;
-			const launchVelocity = Math.pow(launchDistance * 0.04, 0.64);
-
-			const comet = shell.comet = Star.add(
-				launchX, launchY, burstColor, Math.PI,
-				launchVelocity, launchVelocity * 400
-			);
-			comet.heavy = true;
-			comet.spinRadius = MyMath.random(0.32, 0.85);
-			comet.sparkFreq = 32 / quality;
-			comet.sparkLife = 320;
-			comet.sparkLifeVariation = 3;
-
-			// Burst at target position — particles stay nearly still to form the shape
-			comet.onDeath = function() {
-				// Create stars with almost zero velocity so they form the text shape
-				const starCount = 12;
-				for (let s = 0; s < starCount; s++) {
-					const angle = (s / starCount) * PI_2 + Math.random() * 0.5;
-					const star = Star.add(
-						burstX, burstY, burstColor, angle,
-						0.05 + Math.random() * 0.1,  // very low speed - stays in place
-						6000 + Math.random() * 2000   // long life
-					);
-					star.sparkFreq = 50;            // very frequent sparks for brightness
-					star.sparkSpeed = 0.5;
-					star.sparkLife = 1200;
-					star.sparkLifeVariation = 3;
-					star.sparkColor = burstColor;
-					star.sparkTimer = Math.random() * 50;
-					star.noGravity = true;  // shape particles don't fall
-				}
-				// Add a bright flash
-				BurstFlash.add(burstX, burstY, 40);
-			};
-		}, i * stepMs);
+	// Map pixels to screen coordinates
+	const targets = pts.map(function(p, i) {
+		const sx = (0.5 + (p[0] - 0.5) * widthScale) * w;
+		const sy = (centerY + (p[1] - 0.5) * heightScale) * h;
+		var c;
+		if (colorMode === 'gold') c = COLOR.Gold;
+		else if (colorMode === 'white') c = COLOR.White;
+		else c = cycleColors[i % cycleColors.length];
+		return { x: sx, y: sy, color: c };
 	});
 
-	// Return total duration
-	return bursts.length * stepMs + 6000;
+	// Center of the shape for the comet to aim at
+	const cx = w / 2;
+	const cy = centerY * h;
+
+	// Launch ONE comet from bottom center
+	const launchDistance = h - cy;
+	const launchVelocity = Math.pow(launchDistance * 0.04, 0.64);
+	const cometColor = colorMode === 'gold' ? COLOR.Gold : COLOR.White;
+
+	const comet = Star.add(cx, h, cometColor, Math.PI, launchVelocity, launchVelocity * 400);
+	comet.heavy = true;
+	comet.spinRadius = MyMath.random(0.32, 0.85);
+	comet.sparkFreq = 32 / quality;
+	comet.sparkLife = 320;
+	comet.sparkLifeVariation = 3;
+
+	// When comet dies, burst ALL particles at once to form the shape
+	comet.onDeath = function() {
+		BurstFlash.add(cx, cy, 60);
+		targets.forEach(function(t) {
+			const star = Star.add(
+				t.x, t.y, t.color,
+				Math.random() * PI_2,
+				0.01,                            // zero speed - stays perfectly in place
+				5000 + Math.random() * 2000     // long life
+			);
+			star.noGravity = true;
+			star.sparkFreq = 0;                 // no sparks - clean dots
+		});
+		soundManager.playSound('burstSmall');
+	};
+
+	return 8000;
 }
 
-// New shape sequences
+// Predefined sheep pixel art (16x16 grid)
+const sheepPixels = (function() {
+	const grid = [
+		'................',
+		'....######......',
+		'...########.....',
+		'..##########....',
+		'..##########....',
+		'..##########....',
+		'...########.....',
+		'....######......',
+		'.....####.......',
+		'....######......',
+		'...########.....',
+		'..##########....',
+		'..##......##....',
+		'..##......##....',
+		'................',
+		'................'
+	];
+	const pts = [];
+	for (let y = 0; y < grid.length; y++) {
+		for (let x = 0; x < grid[y].length; x++) {
+			if (grid[y][x] === '#') pts.push([x / 16, y / 16]);
+		}
+	}
+	return pts;
+})();
+
+function launchSheepShape(options) {
+	options = options || {};
+	const maxParticles = IS_DESKTOP ? 200 : 100;
+	const centerY = options.centerY || 0.4;
+	const widthScale = 0.35;
+	const heightScale = 0.4;
+	const w = stageW;
+	const h = stageH;
+	const cycleColors = [COLOR.White, COLOR.Gold, COLOR.Red, COLOR.Green, COLOR.Blue, COLOR.Purple];
+
+	let pts = sheepPixels;
+	if (pts.length > maxParticles) {
+		pts = pts.slice(0, maxParticles);
+	}
+
+	const targets = pts.map(function(p, i) {
+		return {
+			x: (0.5 + (p[0] - 0.5) * widthScale) * w,
+			y: (centerY + (p[1] - 0.5) * heightScale) * h,
+			color: cycleColors[i % cycleColors.length]
+		};
+	});
+
+	const cx = w / 2;
+	const cy = centerY * h;
+	const launchDistance = h - cy;
+	const launchVelocity = Math.pow(launchDistance * 0.04, 0.64);
+
+	const comet = Star.add(cx, h, COLOR.White, Math.PI, launchVelocity, launchVelocity * 400);
+	comet.heavy = true;
+	comet.spinRadius = MyMath.random(0.32, 0.85);
+	comet.sparkFreq = 32 / quality;
+	comet.sparkLife = 320;
+	comet.sparkLifeVariation = 3;
+
+	comet.onDeath = function() {
+		BurstFlash.add(cx, cy, 60);
+		targets.forEach(function(t) {
+			const star = Star.add(t.x, t.y, t.color, Math.random() * PI_2,
+				0.01, 5000 + Math.random() * 2000);
+			star.noGravity = true;
+			star.sparkFreq = 0;
+		});
+		soundManager.playSound('burstSmall');
+	};
+	return 8000;
+}
+
+// Shape sequences
 function seqText2027() {
 	return launchShape('2027', {
-		fontSize: IS_DESKTOP ? 140 : 85,
+		fontSize: IS_DESKTOP ? 200 : 120,
+		fontFamily: '"Arial Black", "Impact", Arial, sans-serif',
 		colorMode: 'gold',
-		spreadSize: IS_DESKTOP ? 18 : 12,
-		stepMs: IS_DESKTOP ? 25 : 40,
-		maxBursts: IS_DESKTOP ? 150 : 70,
-		widthScale: 0.75,
-		heightScale: 0.25,
-		centerY: 0.32
+		maxParticles: IS_DESKTOP ? 300 : 150,
+		widthScale: 0.8,
+		heightScale: 0.35,
+		centerY: 0.35
 	});
 }
 
 function seqSheep() {
-	return launchShape('\uD83D\uDC11', {
-		fontSize: IS_DESKTOP ? 180 : 110,
-		colorMode: 'cycle',
-		spreadSize: IS_DESKTOP ? 16 : 10,
-		stepMs: IS_DESKTOP ? 30 : 45,
-		maxBursts: IS_DESKTOP ? 50 : 25,
-		widthScale: 0.5,
-		heightScale: 0.42,
-		centerY: 0.42
-	});
+	return launchSheepShape({ centerY: 0.4 });
 }
 
 function seqBlessing() {
 	return launchShape('\u5347\u804C\u52A0\u85AA', {
-		fontSize: IS_DESKTOP ? 90 : 55,
+		fontSize: IS_DESKTOP ? 100 : 60,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'gold',
-		spreadSize: IS_DESKTOP ? 18 : 12,
-		stepMs: IS_DESKTOP ? 35 : 50,
-		maxBursts: IS_DESKTOP ? 60 : 30,
+		maxParticles: IS_DESKTOP ? 250 : 120,
 		widthScale: 0.6,
-		heightScale: 0.18,
+		heightScale: 0.2,
 		centerY: 0.35
 	});
 }
 
 function seqHappyNewYear() {
-	return launchShape('Happy New Year', {
-		fontSize: IS_DESKTOP ? 65 : 40,
+	return launchShape('\u65B0\u5E74\u5FEB\u4E50', {
+		fontSize: IS_DESKTOP ? 100 : 60,
+		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'cycle',
-		spreadSize: IS_DESKTOP ? 14 : 9,
-		stepMs: IS_DESKTOP ? 25 : 35,
-		maxBursts: IS_DESKTOP ? 50 : 25,
-		widthScale: 0.8,
-		heightScale: 0.12,
-		centerY: 0.25
+		maxParticles: IS_DESKTOP ? 250 : 120,
+		widthScale: 0.6,
+		heightScale: 0.2,
+		centerY: 0.35
 	});
 }
 
-// Showcase: plays all shapes in sequence
-function seqShowcase() {
-	var totalTime = 0;
-	totalTime += launchShape('2027', {
-		fontSize: IS_DESKTOP ? 140 : 85,
-		colorMode: 'gold',
-		spreadSize: IS_DESKTOP ? 18 : 12,
-		stepMs: IS_DESKTOP ? 35 : 50,
-		maxBursts: IS_DESKTOP ? 60 : 30,
-		widthScale: 0.75,
-		heightScale: 0.25,
-		centerY: 0.32
-	});
-	totalTime += launchShape('\uD83D\uDC11', {
-		fontSize: IS_DESKTOP ? 180 : 110,
-		colorMode: 'cycle',
-		spreadSize: IS_DESKTOP ? 16 : 10,
-		stepMs: IS_DESKTOP ? 30 : 45,
-		maxBursts: IS_DESKTOP ? 50 : 25,
-		widthScale: 0.5,
-		heightScale: 0.42,
-		centerY: 0.42
-	});
-	totalTime += launchShape('\u5347\u804C\u52A0\u85AA', {
-		fontSize: IS_DESKTOP ? 90 : 55,
+function seqGongXi() {
+	return launchShape('\u606D\u559C\u53D1\u8D22', {
+		fontSize: IS_DESKTOP ? 100 : 60,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'gold',
-		spreadSize: IS_DESKTOP ? 18 : 12,
-		stepMs: IS_DESKTOP ? 35 : 50,
-		maxBursts: IS_DESKTOP ? 60 : 30,
+		maxParticles: IS_DESKTOP ? 250 : 120,
 		widthScale: 0.6,
-		heightScale: 0.18,
+		heightScale: 0.2,
 		centerY: 0.35
 	});
-	return totalTime + 3000;
+}
+
+function seqWanShi() {
+	return launchShape('\u4E07\u4E8B\u5982\u610F', {
+		fontSize: IS_DESKTOP ? 100 : 60,
+		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
+		colorMode: 'cycle',
+		maxParticles: IS_DESKTOP ? 250 : 120,
+		widthScale: 0.6,
+		heightScale: 0.2,
+		centerY: 0.35
+	});
+}
+
+function seqShowcase() {
+	var t = 0;
+	t += launchShape('2027', { fontSize: IS_DESKTOP ? 150 : 90, colorMode: 'gold', maxParticles: IS_DESKTOP ? 250 : 120, widthScale: 0.75, heightScale: 0.28, centerY: 0.33 });
+	t += launchSheepShape({ centerY: 0.4 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 100 : 60, fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif', colorMode: 'gold', maxParticles: IS_DESKTOP ? 250 : 120, widthScale: 0.6, heightScale: 0.2, centerY: 0.35 });
+	return t + 2000;
 }
 
 const sequences = [
@@ -1296,35 +1323,41 @@ function startSequence() {
 	
 	const rand = Math.random();
 	
-	// Shape sequences: "2027", sheep, blessing, showcase
-	if (rand < 0.06) {
+	// Shape sequences: "2027", sheep, blessings
+	if (rand < 0.08) {
 		return seqText2027();
 	}
-	if (rand < 0.12) {
+	if (rand < 0.14) {
 		return seqSheep();
 	}
-	if (rand < 0.17) {
+	if (rand < 0.19) {
 		return seqBlessing();
 	}
-	if (rand < 0.19) {
+	if (rand < 0.23) {
 		return seqHappyNewYear();
 	}
-	if (rand < 0.21) {
+	if (rand < 0.27) {
+		return seqGongXi();
+	}
+	if (rand < 0.31) {
+		return seqWanShi();
+	}
+	if (rand < 0.33) {
 		return seqShowcase();
 	}
 	
-	if (rand < 0.29 && Date.now() - seqSmallBarrage.lastCalled > seqSmallBarrage.cooldown) {
+	if (rand < 0.39 && Date.now() - seqSmallBarrage.lastCalled > seqSmallBarrage.cooldown) {
 		return seqSmallBarrage();
 	}
 	
-	if (rand < 0.33) {
+	if (rand < 0.43) {
 		return seqPyramid();
 	}
 	
-	if (rand < 0.68 && !IS_HEADER) {
+	if (rand < 0.72 && !IS_HEADER) {
 		return seqRandomShell();
 	}
-	else if (rand < 0.84) {
+	else if (rand < 0.86) {
 		return seqTwoRandom();
 	}
 	else if (rand < 1) {
@@ -1632,10 +1665,22 @@ function render(speed) {
 		trailsCtx.beginPath();
 		stars.forEach(star => {
 			if (star.visible) {
-				trailsCtx.moveTo(star.x, star.y);
-				trailsCtx.lineTo(star.prevX, star.prevY);
-				mainCtx.moveTo(star.x, star.y);
-				mainCtx.lineTo(star.x - star.speedX * 1.6, star.y - star.speedY * 1.6);
+				if (star.noGravity) {
+					// Shape particles: draw as bright dot on both canvases
+					trailsCtx.moveTo(star.x - 3, star.y);
+					trailsCtx.lineTo(star.x + 3, star.y);
+					trailsCtx.moveTo(star.x, star.y - 3);
+					trailsCtx.lineTo(star.x, star.y + 3);
+					mainCtx.moveTo(star.x - 3, star.y);
+					mainCtx.lineTo(star.x + 3, star.y);
+					mainCtx.moveTo(star.x, star.y - 3);
+					mainCtx.lineTo(star.x, star.y + 3);
+				} else {
+					trailsCtx.moveTo(star.x, star.y);
+					trailsCtx.lineTo(star.prevX, star.prevY);
+					mainCtx.moveTo(star.x, star.y);
+					mainCtx.lineTo(star.x - star.speedX * 1.6, star.y - star.speedY * 1.6);
+				}
 			}
 		});
 		trailsCtx.stroke();
