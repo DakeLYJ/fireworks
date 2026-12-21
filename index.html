@@ -129,28 +129,30 @@
 <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/Stage%400.1.4.js'></script>
 <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/MyMath.js'></script><script  src="./script.js?v=2027"></script>
 
-<!-- BGM: single loop -->
-<audio id="bgm-audio" loop preload="auto">
+<!-- BGM: single loop (video element reliably plays mp4 audio track) -->
+<video id="bgm-video" loop preload="auto" playsinline style="display:none">
   <source src="./bgm/bgm.mp4" type="video/mp4">
-</audio>
+</video>
 <script>
 (function(){
-  var bgm = document.getElementById('bgm-audio');
-  var started = false;
-  function startBgm(){
-    if(started) return;
-    started = true;
-    bgm.volume = 0.5;
-    bgm.play().catch(function(){});
-    document.removeEventListener('click', startBgm);
-    document.removeEventListener('touchstart', startBgm);
-    document.removeEventListener('keydown', startBgm);
+  var bgm = document.getElementById('bgm-video');
+  bgm.volume = 0.5;
+  var playing = false;
+  function tryPlay(){
+    if (playing) return;
+    var p = bgm.play();
+    if (p && p.then) p.then(function(){ playing = true; }).catch(function(){});
+    else playing = true;
   }
-  document.addEventListener('click', startBgm);
-  document.addEventListener('touchstart', startBgm);
-  document.addEventListener('keydown', startBgm);
-  // Also try autoplay immediately (may be blocked)
-  bgm.play().catch(function(){});
+  // Start on first user gesture (click / touch / key), retry until it actually plays
+  function onGesture(){ tryPlay(); }
+  document.addEventListener('click', onGesture);
+  document.addEventListener('touchstart', onGesture);
+  document.addEventListener('keydown', onGesture);
+  // Attempt autoplay immediately (may be blocked until gesture)
+  tryPlay();
+  // Expose mute control so the speaker button also mutes BGM
+  window.__setBgmMuted = function(m){ bgm.muted = !!m; if(!m) tryPlay(); };
 })();
 </script>
 
