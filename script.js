@@ -65,7 +65,9 @@ const COLOR = {
 	Nose: '#c96a2e',
 	MouthRed: '#8e2331',
 	Tongue: '#e8798a',
-	ScarfRed: '#c03040'
+	ScarfRed: '#c03040',
+	Maple: '#e04a1f',
+	MapleDark: '#a03010'
 };
 
 // Special invisible color (not rendered, and therefore not in COLOR map)
@@ -93,7 +95,7 @@ const store = {
 	state: {
 		// will be unpaused in init()
 		paused: true,
-		soundEnabled: false,
+		soundEnabled: true,
 		menuOpen: false,
 		openHelpTopic: null,
 		// Note that config values used for <select>s must be strings, unless manually converting values to strings
@@ -1348,7 +1350,7 @@ let sheepPoints = null;
 	img.src = './sheep.png';
 })();
 
-function launchSheepShape(options) {
+function launchPointShape(points, options) {
 	options = options || {};
 	const centerY = options.centerY || 0.42;
 	const w = stageW;
@@ -1357,9 +1359,9 @@ function launchSheepShape(options) {
 	const cy = centerY * h;
 	const launchDistance = h - cy;
 
-	// Map reference sheep points to screen (firework outline)
-	const size = Math.min(w * 0.5, h * 0.72);
-	const targets = (sheepPoints || []).map(function(p) {
+	// Map shape points to screen (firework outline)
+	const size = Math.min(w * (options.widthScale || 0.5), h * (options.heightScale || 0.72));
+	const targets = (points || []).map(function(p) {
 		return {
 			x: cx + (p.x - 0.5) * size,
 			y: cy + (p.y - 0.5) * size,
@@ -1408,6 +1410,42 @@ function launchSheepShape(options) {
 	return 4800;
 }
 
+// Maple leaf pixel outline (canvas polygon), autumn colors
+const maplePoints = (function() {
+	const S = 200;
+	const c = document.createElement('canvas');
+	c.width = S; c.height = S;
+	const ctx = c.getContext('2d');
+	const poly = [
+		[100,8],[112,38],[138,22],[132,52],[168,40],[150,72],[186,78],[158,98],
+		[172,124],[136,116],[140,146],[110,128],[100,150],[90,128],[60,146],
+		[64,116],[28,124],[42,98],[14,78],[50,72],[32,40],[68,52],[62,22],[88,38]
+	];
+	ctx.fillStyle = COLOR.Maple;
+	ctx.beginPath();
+	ctx.moveTo(poly[0][0], poly[0][1]);
+	for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
+	ctx.closePath(); ctx.fill();
+	// stem
+	ctx.fillStyle = COLOR.MapleDark;
+	ctx.fillRect(96,148,8,44);
+	const d = ctx.getImageData(0,0,S,S).data;
+	const pts = [];
+	const step = 4;
+	for (let y = 0; y < S; y += step) {
+		for (let x = 0; x < S; x += step) {
+			const i = (y*S + x)*4;
+			if (d[i+3] > 128) {
+				// autumn gradient: top red-orange -> bottom gold
+				const t = y / S;
+				const col = t < 0.45 ? COLOR.Maple : (t < 0.75 ? COLOR.Nose : COLOR.Gold);
+				pts.push({ x: x/S, y: y/S, color: d[i]===160 ? COLOR.MapleDark : col });
+			}
+		}
+	}
+	return pts;
+})();
+
 // Shape sequences
 function seqText2027() {
 	return launchShape('2027', {
@@ -1421,8 +1459,12 @@ function seqText2027() {
 	});
 }
 
+function seqMaple() {
+	return launchPointShape(maplePoints, { centerY: 0.4, widthScale: 0.4, heightScale: 0.6 });
+}
+
 function seqSheep() {
-	return launchSheepShape({ centerY: 0.42 });
+	return launchPointShape(sheepPoints, { centerY: 0.42 });
 }
 
 function seqBlessing() {
@@ -1484,7 +1526,7 @@ function seqWanShi() {
 function seqShowcase() {
 	var t = 0;
 	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
-	t += launchSheepShape({ centerY: 0.42 });
+	t += launchPointShape(sheepPoints, { centerY: 0.42 });
 	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.75, heightScale: 0.55, centerY: 0.42 });
 	return t + 2000;
 }
@@ -1499,7 +1541,7 @@ const sequences = [
 
 
 // Fixed opening: 2027 -> 新年快乐 -> 升职加薪 -> 羊, then always random
-const shapePlaylist = ['2027', 'xinnian', 'shengzhi', 'sheep'];
+const shapePlaylist = ['2027', 'maple', 'xinnian', 'shengzhi', 'sheep'];
 let playlistIdx = 0;
 const finaleCount = 32;
 let currentFinaleCount = 0;
@@ -1528,6 +1570,7 @@ function startSequence() {
 	
 	switch (item) {
 		case '2027': return seqText2027();
+		case 'maple': return seqMaple();
 		case 'xinnian': return seqHappyNewYear();
 		case 'sheep': return seqSheep();
 		case 'shengzhi': return seqBlessing();
