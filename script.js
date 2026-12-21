@@ -1065,11 +1065,13 @@ function getShapePixels(content, fontSize, fontFamily, step, weight) {
 	ctx.fillStyle = '#fff';
 	ctx.textBaseline = 'middle';
 	ctx.fillText(content, pad, canvas.height / 2);
-	// Extra stroke to fatten glyphs (cuter, bolder)
-	ctx.strokeStyle = '#fff';
-	ctx.lineJoin = 'round';
-	ctx.lineWidth = fontSize * 0.06;
-	ctx.strokeText(content, pad, canvas.height / 2);
+	// Extra stroke to fatten glyphs (cuter, bolder) — skip on mobile to stay legible
+	if (!IS_MOBILE) {
+		ctx.strokeStyle = '#fff';
+		ctx.lineJoin = 'round';
+		ctx.lineWidth = fontSize * 0.06;
+		ctx.strokeText(content, pad, canvas.height / 2);
+	}
 
 	const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 	const pixels = [];
@@ -1106,7 +1108,7 @@ function launchShape(content, options) {
 
 	chars.forEach(function(ch, i) {
 		// 2D grid sampling (step) gives uniform coverage without diagonal aliasing
-		const pixels = getShapePixels(ch, fontSize, fontFamily, options.step, options.weight);
+		const pixels = getShapePixels(ch, fontSize, fontFamily, (options.step || 4) + (IS_MOBILE ? 1 : 0), options.weight);
 
 		// Safety cap only: random subsample (avoids diagonal moire of stride)
 		let pts = pixels;
@@ -1937,9 +1939,10 @@ function render(speed) {
 	trailsCtx.globalCompositeOperation = 'lighten';
 	
 	// Draw stars
-	trailsCtx.lineWidth = Star.drawWidth;
+	trailsCtx.lineWidth = IS_MOBILE ? 1.2 : Star.drawWidth;
 	trailsCtx.lineCap = isLowQuality ? 'square' : 'round';
 	mainCtx.lineWidth = 1;
+	const dr = IS_MOBILE ? 1.5 : 3;   // smaller shape dots on mobile (avoid thick blobs)
 	COLOR_CODES.forEach(color => {
 		const stars = Star.active[color];
 		trailsCtx.strokeStyle = color;
@@ -1951,10 +1954,10 @@ function render(speed) {
 			if (!star.visible) return;
 			if (star.noGravity) {
 				// Shape particles: colored dot on trails canvas
-				trailsCtx.moveTo(star.x - 3, star.y);
-				trailsCtx.lineTo(star.x + 3, star.y);
-				trailsCtx.moveTo(star.x, star.y - 3);
-				trailsCtx.lineTo(star.x, star.y + 3);
+				trailsCtx.moveTo(star.x - dr, star.y);
+				trailsCtx.lineTo(star.x + dr, star.y);
+				trailsCtx.moveTo(star.x, star.y - dr);
+				trailsCtx.lineTo(star.x, star.y + dr);
 				hasShape = true;
 			} else {
 				trailsCtx.moveTo(star.x, star.y);
@@ -1971,10 +1974,10 @@ function render(speed) {
 			mainCtx.beginPath();
 			stars.forEach(star => {
 				if (star.visible && star.noGravity) {
-					mainCtx.moveTo(star.x - 3, star.y);
-					mainCtx.lineTo(star.x + 3, star.y);
-					mainCtx.moveTo(star.x, star.y - 3);
-					mainCtx.lineTo(star.x, star.y + 3);
+					mainCtx.moveTo(star.x - dr, star.y);
+					mainCtx.lineTo(star.x + dr, star.y);
+					mainCtx.moveTo(star.x, star.y - dr);
+					mainCtx.lineTo(star.x, star.y + dr);
 				}
 			});
 			mainCtx.stroke();
