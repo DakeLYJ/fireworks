@@ -1476,7 +1476,7 @@ const leafPoints = [null, null, null, null, null];
 		const d = id.data;
 		// Keep the ENTIRE image including background: sample every pixel, snap to palette
 		const pts = [];
-		const step = 4;
+		const step = (idx === 3) ? 3 : 4;   // plush doll denser for clarity
 		for (let y = 0; y < S; y += step) {
 			for (let x = 0; x < S; x += step) {
 				const i = (y*S + x)*4;
@@ -1522,7 +1522,7 @@ function seqMaple() {
 function seqLeaf1() { return launchPointShape(leafPoints[0], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
 function seqLeaf2() { return launchPointShape(leafPoints[1], { centerY: 0.45, widthScale: 0.55, heightScale: 0.75 }); }
 function seqLeaf3() { return launchPointShape(leafPoints[2], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
-function seqLeaf4() { return launchPointShape(leafPoints[3], { centerY: 0.45, widthScale: 0.55, heightScale: 0.75 }); }
+function seqLeaf4() { return launchPointShape(leafPoints[3], { centerY: 0.45, widthScale: 0.62, heightScale: 0.82 }); }
 function seqLeaf5() { return launchPointShape(leafPoints[4], { centerY: 0.45, widthScale: 0.5, heightScale: 0.7 }); }
 
 function seqSheep() {
@@ -1607,10 +1607,24 @@ const shapePlaylist = ['2027', 'xinnian', 'shengzhi', 'sheep'];
 let playlistIdx = 0;
 const finaleCount = 32;
 let currentFinaleCount = 0;
-function randomNormalSeq() {
-	const pool = [seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage,
-		seqMaple, seqLeaf1, seqLeaf2, seqLeaf3, seqLeaf4, seqLeaf5];
+function pureNormalSeq() {
+	const pool = [seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage, seqMaple];
 	return pool[Math.floor(Math.random() * pool.length)]();
+}
+// Each leaf appears exactly ONCE, shuffled among normal fireworks; after all used, pure random
+let randomQueue = null;
+function randomNormalSeq() {
+	if (!randomQueue) {
+		const items = [seqLeaf1, seqLeaf2, seqLeaf3, seqLeaf4, seqLeaf5,
+			seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage, seqMaple, seqRandomShell];
+		for (let i = items.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			const t = items[i]; items[i] = items[j]; items[j] = t;
+		}
+		randomQueue = items;
+	}
+	if (randomQueue.length) return randomQueue.pop()();
+	return pureNormalSeq();
 }
 function startSequence() {
 	if (finaleSelector()) {
