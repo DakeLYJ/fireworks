@@ -220,6 +220,8 @@ function toggleSound(toggle) {
 	} else {
 		store.setState({ soundEnabled: !store.state.soundEnabled });
 	}
+	// Speaker button also mutes/unmutes BGM
+	if (window.__setBgmMuted) window.__setBgmMuted(!store.state.soundEnabled);
 }
 
 function toggleMenu(toggle) {
@@ -1142,10 +1144,12 @@ function launchShape(content, options) {
 			comet.flyTarget = { x: cx, y: cy };
 			comet.flySpeed = launchDistance / 70;
 			comet.burstOnArrive = true;
+			soundManager.playSound('lift');
 
 			// Burst: radial explosion + particles fly out to form the character
 			comet.onDeath = function() {
 				BurstFlash.add(cx, cy, 70);
+				soundManager.playSound('burst', 0.7);
 				// Radial "boom" sparks — fast, short-lived, give the explosion feel
 				const boomCount = 26;
 				for (let b = 0; b < boomCount; b++) {
@@ -1378,9 +1382,11 @@ function launchPointShape(points, options) {
 	comet.flyTarget = { x: cx, y: cy };
 	comet.flySpeed = launchDistance / 70;
 	comet.burstOnArrive = true;
+	soundManager.playSound('lift');
 
 	comet.onDeath = function() {
 		BurstFlash.add(cx, cy, 70);
+		soundManager.playSound('burst', 0.7);
 		const boomCount = 26;
 		for (let b = 0; b < boomCount; b++) {
 			const ang = (b / boomCount) * PI_2 + Math.random() * 0.3;
@@ -1446,6 +1452,74 @@ const maplePoints = (function() {
 	return pts;
 })();
 
+// Load the 5 reference leaf images -> firework point outlines (red-salience mask + largest component)
+const leafPoints = [null, null, null, null, null];
+(function loadLeafImages() {
+	const palette = COLOR_CODES.map(function(h) {
+		return { hex: h, r: parseInt(h.slice(1,3),16), g: parseInt(h.slice(3,5),16), b: parseInt(h.slice(5,7),16) };
+	});
+	function extract(img, idx) {
+		const S = 240;
+		const c = document.createElement('canvas');
+		c.width = S; c.height = S;
+		const ctx = c.getContext('2d');
+		const sc = Math.min(S / img.width, S / img.height);
+		const dw = img.width * sc, dh = img.height * sc;
+		ctx.drawImage(img, (S-dw)/2, (S-dh)/2, dw, dh);
+		const id = ctx.getImageData(0,0,S,S);
+		const d = id.data;
+		// red/orange salience mask (excludes white bg, black outline, stone, sky, orange-yellow bg)
+		const mask = new Uint8Array(S*S);
+		for (let p = 0; p < S*S; p++) {
+			const i = p*4;
+			const r = d[i], g = d[i+1], b = d[i+2];
+			if (d[i+3] > 128 && r > g + 60 && r > b + 60) mask[p] = 1;
+		}
+		// largest connected component
+		const lab = new Int32Array(S*S).fill(-1);
+		let bestLab = -1, bestSize = 0, cur = 0;
+		for (let s = 0; s < S*S; s++) {
+			if (!mask[s] || lab[s] !== -1) continue;
+			const q = [s]; lab[s] = cur; let size = 0;
+			while (q.length) {
+				const p = q.pop(); size++;
+				const x = p % S, y = (p/S)|0;
+				if (x>0 && mask[p-1] && lab[p-1]===-1) { lab[p-1]=cur; q.push(p-1); }
+				if (x<S-1 && mask[p+1] && lab[p+1]===-1) { lab[p+1]=cur; q.push(p+1); }
+				if (y>0 && mask[p-S] && lab[p-S]===-1) { lab[p-S]=cur; q.push(p-S); }
+				if (y<S-1 && mask[p+S] && lab[p+S]===-1) { lab[p+S]=cur; q.push(p+S); }
+			}
+			if (size > bestSize) { bestSize = size; bestLab = cur; }
+			cur++;
+		}
+		const pts = [];
+		const step = 4;
+		for (let y = 0; y < S; y += step) {
+			for (let x = 0; x < S; x += step) {
+				const p = y*S + x;
+				if (lab[p] !== bestLab) continue;
+				const i = p*4;
+				const r = d[i], g = d[i+1], b = d[i+2];
+				let best = palette[0], bd = Infinity;
+				for (let k = 0; k < palette.length; k++) {
+					const pp = palette[k];
+					const dd = (pp.r-r)*(pp.r-r)+(pp.g-g)*(pp.g-g)+(pp.b-b)*(pp.b-b);
+					if (dd < bd) { bd = dd; best = pp; }
+				}
+				pts.push({ x: x/S, y: y/S, color: best.hex });
+			}
+		}
+		leafPoints[idx] = pts;
+	}
+	for (let n = 1; n <= 5; n++) {
+		(function(idx) {
+			const img = new Image();
+			img.onload = function() { extract(img, idx-1); };
+			img.src = './leaf' + idx + '.png';
+		})(n);
+	}
+})();
+
 // Shape sequences
 function seqText2027() {
 	return launchShape('2027', {
@@ -1462,6 +1536,12 @@ function seqText2027() {
 function seqMaple() {
 	return launchPointShape(maplePoints, { centerY: 0.4, widthScale: 0.4, heightScale: 0.6 });
 }
+
+function seqLeaf1() { return launchPointShape(leafPoints[0], { centerY: 0.42, widthScale: 0.5, heightScale: 0.7 }); }
+function seqLeaf2() { return launchPointShape(leafPoints[1], { centerY: 0.42, widthScale: 0.45, heightScale: 0.65 }); }
+function seqLeaf3() { return launchPointShape(leafPoints[2], { centerY: 0.42, widthScale: 0.5, heightScale: 0.7 }); }
+function seqLeaf4() { return launchPointShape(leafPoints[3], { centerY: 0.42, widthScale: 0.45, heightScale: 0.65 }); }
+function seqLeaf5() { return launchPointShape(leafPoints[4], { centerY: 0.42, widthScale: 0.42, heightScale: 0.6 }); }
 
 function seqSheep() {
 	return launchPointShape(sheepPoints, { centerY: 0.42 });
@@ -1540,13 +1620,14 @@ const sequences = [
 ];
 
 
-// Fixed opening: 2027 -> 新年快乐 -> 升职加薪 -> 羊, then always random
-const shapePlaylist = ['2027', 'maple', 'xinnian', 'shengzhi', 'sheep'];
+// Fixed opening: 2027 -> 新年快乐 -> 升职加薪 -> 羊, then always random (incl. leaf images)
+const shapePlaylist = ['2027', 'xinnian', 'shengzhi', 'sheep'];
 let playlistIdx = 0;
 const finaleCount = 32;
 let currentFinaleCount = 0;
 function randomNormalSeq() {
-	const pool = [seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage];
+	const pool = [seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage,
+		seqMaple, seqLeaf1, seqLeaf2, seqLeaf3, seqLeaf4, seqLeaf5];
 	return pool[Math.floor(Math.random() * pool.length)]();
 }
 function startSequence() {
