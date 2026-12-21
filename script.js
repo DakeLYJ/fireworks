@@ -56,7 +56,16 @@ const COLOR = {
 	Blue: '#1e7fff',
 	Purple: '#e60aff',
 	Gold: '#ffbf36',
-	White: '#ffffff'
+	White: '#ffffff',
+	// Reference sheep palette
+	Cream: '#f6ecdc',
+	Brown: '#8a5a2b',
+	EarPink: '#f3c9ce',
+	Blush: '#ef8f9b',
+	Nose: '#c96a2e',
+	MouthRed: '#8e2331',
+	Tongue: '#e8798a',
+	ScarfRed: '#c03040'
 };
 
 // Special invisible color (not rendered, and therefore not in COLOR map)
@@ -1046,6 +1055,11 @@ function getShapePixels(content, fontSize, fontFamily, step, weight) {
 	ctx.fillStyle = '#fff';
 	ctx.textBaseline = 'middle';
 	ctx.fillText(content, pad, canvas.height / 2);
+	// Extra stroke to fatten glyphs (cuter, bolder)
+	ctx.strokeStyle = '#fff';
+	ctx.lineJoin = 'round';
+	ctx.lineWidth = fontSize * 0.06;
+	ctx.strokeText(content, pad, canvas.height / 2);
 
 	const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 	const pixels = [];
@@ -1169,70 +1183,80 @@ function launchShape(content, options) {
 	return n * stagger + 2600;
 }
 
-// Cute cartoon sheep drawn with canvas primitives (round face, fluffy wool, horns, smile, scarf)
+// Cute cartoon sheep hand-drawn with canvas in the EXACT reference colors
 const sheepPixels = (function() {
 	const S = 220;
-	function makeCanvas() {
-		const c = document.createElement('canvas');
-		c.width = S; c.height = S;
-		return c;
-	}
-	// White layer: bob-style fluffy wool framing face + round face + body
-	const wc = makeCanvas();
-	const wctx = wc.getContext('2d');
-	wctx.fillStyle = '#fff';
-	// fluffy wool "bob haircut": crown + sides framing the face
-	[[110,52,34],[70,66,30],[150,66,30],[48,96,26],[172,96,26],[46,126,22],[174,126,22],[85,74,28],[135,74,28]].forEach(function(c) {
-		wctx.beginPath(); wctx.arc(c[0], c[1], c[2], 0, PI_2); wctx.fill();
+	const c = document.createElement('canvas');
+	c.width = S; c.height = S;
+	const ctx = c.getContext('2d');
+	ctx.lineCap = 'round';
+	const P = COLOR;
+	// ram horns (brown curved arcs) - behind wool
+	ctx.strokeStyle = P.Brown; ctx.lineWidth = 12;
+	ctx.beginPath(); ctx.arc(56,44,20, Math.PI*0.8, Math.PI*2.0); ctx.stroke();
+	ctx.beginPath(); ctx.arc(164,44,20, Math.PI*1.0, Math.PI*2.2); ctx.stroke();
+	// ears (pink) sticking out sides
+	ctx.fillStyle = P.EarPink;
+	ctx.save(); ctx.translate(28,110); ctx.rotate(-0.3);
+	ctx.beginPath(); ctx.ellipse(0,0,17,10,0,0,PI_2); ctx.fill(); ctx.restore();
+	ctx.save(); ctx.translate(192,110); ctx.rotate(0.3);
+	ctx.beginPath(); ctx.ellipse(0,0,17,10,0,0,PI_2); ctx.fill(); ctx.restore();
+	// fluffy white wool "bob haircut" framing face
+	ctx.fillStyle = P.White;
+	[[110,52,34],[70,66,30],[150,66,30],[48,96,26],[172,96,26],[46,126,22],[174,126,22],[85,74,28],[135,74,28]].forEach(function(q) {
+		ctx.beginPath(); ctx.arc(q[0], q[1], q[2], 0, PI_2); ctx.fill();
 	});
-	// round face
-	wctx.beginPath(); wctx.arc(110,120,50,0,PI_2); wctx.fill();
-	// body below scarf
-	wctx.beginPath(); wctx.ellipse(110,212,50,24,0,0,PI_2); wctx.fill();
+	// cream round face
+	ctx.fillStyle = P.Cream;
+	ctx.beginPath(); ctx.arc(110,120,50,0,PI_2); ctx.fill();
+	// happy closed eyes (dark brown arcs)
+	ctx.strokeStyle = P.Brown; ctx.lineWidth = 6;
+	ctx.beginPath(); ctx.arc(86,110,12, Math.PI, Math.PI*2); ctx.stroke();
+	ctx.beginPath(); ctx.arc(134,110,12, Math.PI, Math.PI*2); ctx.stroke();
+	// pink blush cheeks
+	ctx.fillStyle = P.Blush;
+	ctx.beginPath(); ctx.arc(70,132,10,0,PI_2); ctx.fill();
+	ctx.beginPath(); ctx.arc(150,132,10,0,PI_2); ctx.fill();
+	// orange nose
+	ctx.fillStyle = P.Nose;
+	ctx.beginPath(); ctx.moveTo(103,124); ctx.lineTo(117,124); ctx.lineTo(110,133); ctx.closePath(); ctx.fill();
+	// BIG open laughing mouth (dark red) + pink tongue
+	ctx.fillStyle = P.MouthRed;
+	ctx.beginPath(); ctx.ellipse(110,146,26,20,0,0,Math.PI); ctx.fill();
+	ctx.fillStyle = P.Tongue;
+	ctx.beginPath(); ctx.ellipse(110,158,14,8,0,0,Math.PI); ctx.fill();
+	// white body below scarf
+	ctx.fillStyle = P.White;
+	ctx.beginPath(); ctx.ellipse(110,212,50,24,0,0,PI_2); ctx.fill();
+	// red scarf band + hanging fringe
+	ctx.fillStyle = P.ScarfRed;
+	ctx.fillRect(52,174,116,22);
+	ctx.fillRect(118,196,20,28);
+	// brown peace-sign hands
+	ctx.strokeStyle = P.Brown; ctx.lineWidth = 8;
+	ctx.beginPath(); ctx.moveTo(26,172); ctx.lineTo(18,146); ctx.moveTo(26,172); ctx.lineTo(34,146); ctx.stroke();
+	ctx.beginPath(); ctx.moveTo(194,172); ctx.lineTo(186,146); ctx.moveTo(194,172); ctx.lineTo(202,146); ctx.stroke();
 
-	// Gold layer: horns, ears, eyes, blush, nose, big smile, scarf, hands
-	const gc = makeCanvas();
-	const gctx = gc.getContext('2d');
-	gctx.strokeStyle = '#fff'; gctx.fillStyle = '#fff';
-	gctx.lineCap = 'round';
-	// ram horns (curved arcs top sides)
-	gctx.lineWidth = 10;
-	gctx.beginPath(); gctx.arc(56,42,20, Math.PI*0.8, Math.PI*2.0); gctx.stroke();
-	gctx.beginPath(); gctx.arc(164,42,20, Math.PI*1.0, Math.PI*2.2); gctx.stroke();
-	// ears sticking out sides
-	gctx.save(); gctx.translate(28,110); gctx.rotate(-0.3);
-	gctx.beginPath(); gctx.ellipse(0,0,16,9,0,0,PI_2); gctx.fill(); gctx.restore();
-	gctx.save(); gctx.translate(192,110); gctx.rotate(0.3);
-	gctx.beginPath(); gctx.ellipse(0,0,16,9,0,0,PI_2); gctx.fill(); gctx.restore();
-	// happy closed eyes (thick upward arcs)
-	gctx.lineWidth = 7;
-	gctx.beginPath(); gctx.arc(86,110,12, Math.PI, Math.PI*2); gctx.stroke();
-	gctx.beginPath(); gctx.arc(134,110,12, Math.PI, Math.PI*2); gctx.stroke();
-	// blush cheeks
-	gctx.beginPath(); gctx.arc(70,132,10,0,PI_2); gctx.fill();
-	gctx.beginPath(); gctx.arc(150,132,10,0,PI_2); gctx.fill();
-	// nose
-	gctx.beginPath(); gctx.moveTo(103,124); gctx.lineTo(117,124); gctx.lineTo(110,133); gctx.closePath(); gctx.fill();
-	// BIG open laughing mouth
-	gctx.beginPath(); gctx.ellipse(110,146,26,20,0,0,Math.PI); gctx.fill();
-	// thick scarf band + hanging fringe
-	gctx.fillRect(52,174,116,22);
-	gctx.fillRect(118,196,20,28);
-	// big peace-sign hands
-	gctx.lineWidth = 8;
-	gctx.beginPath(); gctx.moveTo(26,172); gctx.lineTo(18,146); gctx.moveTo(26,172); gctx.lineTo(34,146); gctx.stroke();
-	gctx.beginPath(); gctx.moveTo(194,172); gctx.lineTo(186,146); gctx.moveTo(194,172); gctx.lineTo(202,146); gctx.stroke();
-
-	// Extract pixels from both layers
-	const wd = wctx.getImageData(0,0,S,S).data;
-	const gd = gctx.getImageData(0,0,S,S).data;
+	// Extract pixels, snapping anti-aliased edges to the nearest palette color
+	const data = ctx.getImageData(0,0,S,S).data;
+	const palette = COLOR_CODES.map(function(h) {
+		return { hex: h, r: parseInt(h.slice(1,3),16), g: parseInt(h.slice(3,5),16), b: parseInt(h.slice(5,7),16) };
+	});
 	const pts = [];
 	const step = 3;
 	for (let y = 0; y < S; y += step) {
 		for (let x = 0; x < S; x += step) {
 			const idx = (y*S + x)*4;
-			if (gd[idx] > 128) pts.push({ x: x/S, y: y/S, wool: false });
-			else if (wd[idx] > 128) pts.push({ x: x/S, y: y/S, wool: true });
+			if (data[idx+3] > 128) {
+				const r = data[idx], g = data[idx+1], b = data[idx+2];
+				let best = palette[0], bd = Infinity;
+				for (let k = 0; k < palette.length; k++) {
+					const p = palette[k];
+					const d = (p.r-r)*(p.r-r) + (p.g-g)*(p.g-g) + (p.b-b)*(p.b-b);
+					if (d < bd) { bd = d; best = p; }
+				}
+				pts.push({ x: x/S, y: y/S, color: best.hex });
+			}
 		}
 	}
 	return pts;
@@ -1250,7 +1274,7 @@ function launchSheepShape(options) {
 		return {
 			x: (0.5 + (p.x - 0.5) * widthScale) * w,
 			y: (centerY + (p.y - 0.5) * heightScale) * h,
-			color: p.wool ? COLOR.White : COLOR.Gold
+			color: p.color
 		};
 	});
 
@@ -1323,8 +1347,8 @@ function seqBlessing() {
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.85,
-		heightScale: 0.32,
+		widthScale: 0.8,
+		heightScale: 0.4,
 		centerY: 0.42
 	});
 }
@@ -1337,8 +1361,8 @@ function seqHappyNewYear() {
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.85,
-		heightScale: 0.32,
+		widthScale: 0.8,
+		heightScale: 0.4,
 		centerY: 0.42
 	});
 }
@@ -1351,8 +1375,8 @@ function seqGongXi() {
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.85,
-		heightScale: 0.32,
+		widthScale: 0.8,
+		heightScale: 0.4,
 		centerY: 0.42
 	});
 }
@@ -1365,8 +1389,8 @@ function seqWanShi() {
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.85,
-		heightScale: 0.32,
+		widthScale: 0.8,
+		heightScale: 0.4,
 		centerY: 0.42
 	});
 }
@@ -1375,7 +1399,7 @@ function seqShowcase() {
 	var t = 0;
 	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
 	t += launchSheepShape({ centerY: 0.42 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.85, heightScale: 0.32, centerY: 0.42 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.4, centerY: 0.42 });
 	return t + 2000;
 }
 
@@ -1782,36 +1806,47 @@ function render(speed) {
 	// Draw stars
 	trailsCtx.lineWidth = Star.drawWidth;
 	trailsCtx.lineCap = isLowQuality ? 'square' : 'round';
-	mainCtx.strokeStyle = '#fff';
- 	mainCtx.lineWidth = 1;
-	mainCtx.beginPath();
+	mainCtx.lineWidth = 1;
 	COLOR_CODES.forEach(color => {
 		const stars = Star.active[color];
 		trailsCtx.strokeStyle = color;
 		trailsCtx.beginPath();
+		mainCtx.strokeStyle = '#fff';
+		mainCtx.beginPath();
+		let hasShape = false;
 		stars.forEach(star => {
-			if (star.visible) {
-				if (star.noGravity) {
-					// Shape particles: draw as bright dot on both canvases
-					trailsCtx.moveTo(star.x - 3, star.y);
-					trailsCtx.lineTo(star.x + 3, star.y);
-					trailsCtx.moveTo(star.x, star.y - 3);
-					trailsCtx.lineTo(star.x, star.y + 3);
+			if (!star.visible) return;
+			if (star.noGravity) {
+				// Shape particles: colored dot on trails canvas
+				trailsCtx.moveTo(star.x - 3, star.y);
+				trailsCtx.lineTo(star.x + 3, star.y);
+				trailsCtx.moveTo(star.x, star.y - 3);
+				trailsCtx.lineTo(star.x, star.y + 3);
+				hasShape = true;
+			} else {
+				trailsCtx.moveTo(star.x, star.y);
+				trailsCtx.lineTo(star.prevX, star.prevY);
+				mainCtx.moveTo(star.x, star.y);
+				mainCtx.lineTo(star.x - star.speedX * 1.6, star.y - star.speedY * 1.6);
+			}
+		});
+		trailsCtx.stroke();
+		mainCtx.stroke();
+		// Shape particles on main canvas in their TRUE color
+		if (hasShape) {
+			mainCtx.strokeStyle = color;
+			mainCtx.beginPath();
+			stars.forEach(star => {
+				if (star.visible && star.noGravity) {
 					mainCtx.moveTo(star.x - 3, star.y);
 					mainCtx.lineTo(star.x + 3, star.y);
 					mainCtx.moveTo(star.x, star.y - 3);
 					mainCtx.lineTo(star.x, star.y + 3);
-				} else {
-					trailsCtx.moveTo(star.x, star.y);
-					trailsCtx.lineTo(star.prevX, star.prevY);
-					mainCtx.moveTo(star.x, star.y);
-					mainCtx.lineTo(star.x - star.speedX * 1.6, star.y - star.speedY * 1.6);
 				}
-			}
-		});
-		trailsCtx.stroke();
+			});
+			mainCtx.stroke();
+		}
 	});
-	mainCtx.stroke();
 
 	// Draw sparks
 	trailsCtx.lineWidth = Spark.drawWidth;
