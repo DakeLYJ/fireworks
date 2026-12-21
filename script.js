@@ -1076,7 +1076,7 @@ function launchShape(content, options) {
 	const n = chars.length;
 	const w = stageW;
 	const h = stageH;
-	const cycleColors = [COLOR.Gold, COLOR.White, COLOR.Red, COLOR.Green, COLOR.Blue, COLOR.Purple];
+	const cycleColors = [COLOR.Gold, COLOR.White];
 
 	chars.forEach(function(ch, i) {
 		const pixels = getShapePixels(ch, fontSize, fontFamily);
@@ -1122,18 +1122,37 @@ function launchShape(content, options) {
 			comet.sparkLife = 320;
 			comet.sparkLifeVariation = 3;
 
-			// Burst into this character's outline
+			// Burst: radial explosion + particles fly out to form the character
 			comet.onDeath = function() {
-				BurstFlash.add(cx, cy, 50);
+				BurstFlash.add(cx, cy, 70);
+				// Radial "boom" sparks — fast, short-lived, give the explosion feel
+				const boomCount = 26;
+				for (let b = 0; b < boomCount; b++) {
+					const ang = (b / boomCount) * PI_2 + Math.random() * 0.3;
+					const bs = Star.add(cx, cy, cometColor, ang,
+						2.2 + Math.random() * 1.6, 700 + Math.random() * 500);
+					bs.sparkFreq = 60;
+					bs.sparkSpeed = 0.5;
+					bs.sparkLife = 400;
+					bs.sparkLifeVariation = 2;
+					bs.sparkColor = cometColor;
+					bs.sparkTimer = Math.random() * 60;
+				}
+				// Shape particles: start at burst center, fly to their outline position, freeze
 				targets.forEach(function(t) {
+					const dx = t.x - cx;
+					const dy = t.y - cy;
+					const dist = Math.sqrt(dx*dx + dy*dy) || 1;
 					const star = Star.add(
-						t.x, t.y, t.color,
-						Math.random() * PI_2,
-						0.01,                          // stays in place
-						5000 + Math.random() * 2000
+						cx, cy, t.color,
+						Math.atan2(dy, dx),
+						0.01,
+						6000 + Math.random() * 2000
 					);
 					star.noGravity = true;
 					star.sparkFreq = 0;
+					star.flyTarget = { x: t.x, y: t.y };
+					star.flySpeed = dist / 22;   // arrive in ~22 frames (~0.4s)
 				});
 				soundManager.playSound('burstSmall');
 			};
@@ -1175,12 +1194,12 @@ const sheepPixels = (function() {
 function launchSheepShape(options) {
 	options = options || {};
 	const maxParticles = IS_DESKTOP ? 200 : 100;
-	const centerY = options.centerY || 0.45;
+	const centerY = options.centerY || 0.40;
 	const widthScale = 0.35;
-	const heightScale = 0.45;
+	const heightScale = 0.5;
 	const w = stageW;
 	const h = stageH;
-	const cycleColors = [COLOR.White, COLOR.Gold, COLOR.Red, COLOR.Green, COLOR.Blue, COLOR.Purple];
+	const cycleColors = [COLOR.White, COLOR.Gold];
 
 	let pts = sheepPixels;
 	if (pts.length > maxParticles) {
@@ -1208,12 +1227,29 @@ function launchSheepShape(options) {
 	comet.sparkLifeVariation = 3;
 
 	comet.onDeath = function() {
-		BurstFlash.add(cx, cy, 60);
+		BurstFlash.add(cx, cy, 70);
+		const boomCount = 26;
+		for (let b = 0; b < boomCount; b++) {
+			const ang = (b / boomCount) * PI_2 + Math.random() * 0.3;
+			const bs = Star.add(cx, cy, COLOR.White, ang,
+				2.2 + Math.random() * 1.6, 700 + Math.random() * 500);
+			bs.sparkFreq = 60;
+			bs.sparkSpeed = 0.5;
+			bs.sparkLife = 400;
+			bs.sparkLifeVariation = 2;
+			bs.sparkColor = COLOR.White;
+			bs.sparkTimer = Math.random() * 60;
+		}
 		targets.forEach(function(t) {
-			const star = Star.add(t.x, t.y, t.color, Math.random() * PI_2,
-				0.01, 5000 + Math.random() * 2000);
+			const dx = t.x - cx;
+			const dy = t.y - cy;
+			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+			const star = Star.add(cx, cy, t.color, Math.atan2(dy, dx),
+				0.01, 6000 + Math.random() * 2000);
 			star.noGravity = true;
 			star.sparkFreq = 0;
+			star.flyTarget = { x: t.x, y: t.y };
+			star.flySpeed = dist / 22;
 		});
 		soundManager.playSound('burstSmall');
 	};
@@ -1226,15 +1262,15 @@ function seqText2027() {
 		fontSize: IS_DESKTOP ? 200 : 120,
 		fontFamily: '"Arial Black", "Impact", Arial, sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 140 : 70,
+		perChar: IS_DESKTOP ? 180 : 90,
 		widthScale: 0.8,
-		heightScale: 0.55,
-		centerY: 0.45
+		heightScale: 0.7,
+		centerY: 0.40
 	});
 }
 
 function seqSheep() {
-	return launchSheepShape({ centerY: 0.45 });
+	return launchSheepShape({ centerY: 0.40 });
 }
 
 function seqBlessing() {
@@ -1242,10 +1278,10 @@ function seqBlessing() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 220 : 110,
+		perChar: IS_DESKTOP ? 300 : 150,
 		widthScale: 0.7,
-		heightScale: 0.38,
-		centerY: 0.45
+		heightScale: 0.5,
+		centerY: 0.40
 	});
 }
 
@@ -1254,10 +1290,10 @@ function seqHappyNewYear() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'cycle',
-		perChar: IS_DESKTOP ? 220 : 110,
+		perChar: IS_DESKTOP ? 300 : 150,
 		widthScale: 0.7,
-		heightScale: 0.38,
-		centerY: 0.45
+		heightScale: 0.5,
+		centerY: 0.40
 	});
 }
 
@@ -1266,10 +1302,10 @@ function seqGongXi() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'gold',
-		perChar: IS_DESKTOP ? 220 : 110,
+		perChar: IS_DESKTOP ? 300 : 150,
 		widthScale: 0.7,
-		heightScale: 0.38,
-		centerY: 0.45
+		heightScale: 0.5,
+		centerY: 0.40
 	});
 }
 
@@ -1278,18 +1314,18 @@ function seqWanShi() {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
 		colorMode: 'cycle',
-		perChar: IS_DESKTOP ? 220 : 110,
+		perChar: IS_DESKTOP ? 300 : 150,
 		widthScale: 0.7,
-		heightScale: 0.38,
-		centerY: 0.45
+		heightScale: 0.5,
+		centerY: 0.40
 	});
 }
 
 function seqShowcase() {
 	var t = 0;
-	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 140 : 70, widthScale: 0.8, heightScale: 0.55, centerY: 0.45 });
-	t += launchSheepShape({ centerY: 0.45 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 220 : 110, widthScale: 0.7, heightScale: 0.38, centerY: 0.45 });
+	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 180 : 90, widthScale: 0.8, heightScale: 0.7, centerY: 0.40 });
+	t += launchSheepShape({ centerY: 0.40 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 300 : 150, widthScale: 0.7, heightScale: 0.5, centerY: 0.40 });
 	return t + 2000;
 }
 
@@ -1542,18 +1578,38 @@ function update(frameTime, lag) {
 
 				star.prevX = star.x;
 				star.prevY = star.y;
-				star.x += star.speedX * speed;
-				star.y += star.speedY * speed;
-				// Apply air drag if star isn't "heavy". The heavy property is used for the shell comets.
-				if (!star.heavy) {
-					star.speedX *= starDrag;
-					star.speedY *= starDrag;
+				if (star.flyTarget) {
+					// Explosion: fly outward from burst center to shape position, then freeze
+					const dx = star.flyTarget.x - star.x;
+					const dy = star.flyTarget.y - star.y;
+					const dist = Math.sqrt(dx*dx + dy*dy);
+					const step = star.flySpeed * speed;
+					if (dist <= step || dist < 0.5) {
+						star.x = star.flyTarget.x;
+						star.y = star.flyTarget.y;
+						star.speedX = 0;
+						star.speedY = 0;
+						star.flyTarget = null;
+					} else {
+						star.x += dx / dist * step;
+						star.y += dy / dist * step;
+						star.speedX = dx / dist * star.flySpeed;
+						star.speedY = dy / dist * star.flySpeed;
+					}
+				} else {
+					star.x += star.speedX * speed;
+					star.y += star.speedY * speed;
+					// Apply air drag if star isn't "heavy". The heavy property is used for the shell comets.
+					if (!star.heavy) {
+						star.speedX *= starDrag;
+						star.speedY *= starDrag;
+					}
+					else {
+						star.speedX *= starDragHeavy;
+						star.speedY *= starDragHeavy;
+					}
+					if (!star.noGravity) star.speedY += gAcc;
 				}
-				else {
-					star.speedX *= starDragHeavy;
-					star.speedY *= starDragHeavy;
-				}
-				if (!star.noGravity) star.speedY += gAcc;
 				
 				if (star.spinRadius) {
 					star.spinAngle += star.spinSpeed * speed;
