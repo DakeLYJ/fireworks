@@ -1185,57 +1185,57 @@ function launchShape(content, options) {
 
 // Cute cartoon sheep hand-drawn with canvas in the EXACT reference colors
 const sheepPixels = (function() {
-	const S = 220;
+	const S = 260;
 	const c = document.createElement('canvas');
 	c.width = S; c.height = S;
 	const ctx = c.getContext('2d');
 	ctx.lineCap = 'round';
 	const P = COLOR;
-	// ram horns (brown curved arcs) - behind wool
-	ctx.strokeStyle = P.Brown; ctx.lineWidth = 12;
-	ctx.beginPath(); ctx.arc(56,44,20, Math.PI*0.8, Math.PI*2.0); ctx.stroke();
-	ctx.beginPath(); ctx.arc(164,44,20, Math.PI*1.0, Math.PI*2.2); ctx.stroke();
-	// ears (pink) sticking out sides
+	// thick brown ram horns (curled) top sides
+	ctx.strokeStyle = P.Brown; ctx.lineWidth = 15;
+	ctx.beginPath(); ctx.arc(58,48,26, Math.PI*0.75, Math.PI*2.05); ctx.stroke();
+	ctx.beginPath(); ctx.arc(192,48,26, Math.PI*0.95, Math.PI*2.25); ctx.stroke();
+	// pink ears sticking out sides
 	ctx.fillStyle = P.EarPink;
-	ctx.save(); ctx.translate(28,110); ctx.rotate(-0.3);
-	ctx.beginPath(); ctx.ellipse(0,0,17,10,0,0,PI_2); ctx.fill(); ctx.restore();
-	ctx.save(); ctx.translate(192,110); ctx.rotate(0.3);
-	ctx.beginPath(); ctx.ellipse(0,0,17,10,0,0,PI_2); ctx.fill(); ctx.restore();
-	// fluffy white wool "bob haircut" framing face
+	ctx.save(); ctx.translate(30,118); ctx.rotate(-0.3);
+	ctx.beginPath(); ctx.ellipse(0,0,19,11,0,0,PI_2); ctx.fill(); ctx.restore();
+	ctx.save(); ctx.translate(220,118); ctx.rotate(0.3);
+	ctx.beginPath(); ctx.ellipse(0,0,19,11,0,0,PI_2); ctx.fill(); ctx.restore();
+	// white wool CROWN on top only (does not cover face)
 	ctx.fillStyle = P.White;
-	[[110,52,34],[70,66,30],[150,66,30],[48,96,26],[172,96,26],[46,126,22],[174,126,22],[85,74,28],[135,74,28]].forEach(function(q) {
+	[[125,46,32],[83,60,28],[167,60,28],[103,68,26],[147,68,26],[58,86,22],[192,86,22],[44,116,17],[206,116,17]].forEach(function(q) {
 		ctx.beginPath(); ctx.arc(q[0], q[1], q[2], 0, PI_2); ctx.fill();
 	});
-	// cream round face
+	// BIG cream round face (drawn on top so it stays clear)
 	ctx.fillStyle = P.Cream;
-	ctx.beginPath(); ctx.arc(110,120,50,0,PI_2); ctx.fill();
-	// happy closed eyes (dark brown arcs)
-	ctx.strokeStyle = P.Brown; ctx.lineWidth = 6;
-	ctx.beginPath(); ctx.arc(86,110,12, Math.PI, Math.PI*2); ctx.stroke();
-	ctx.beginPath(); ctx.arc(134,110,12, Math.PI, Math.PI*2); ctx.stroke();
+	ctx.beginPath(); ctx.arc(125,140,68,0,PI_2); ctx.fill();
+	// thick happy closed eyes (brown arcs)
+	ctx.strokeStyle = P.Brown; ctx.lineWidth = 8;
+	ctx.beginPath(); ctx.arc(97,128,15, Math.PI, Math.PI*2); ctx.stroke();
+	ctx.beginPath(); ctx.arc(153,128,15, Math.PI, Math.PI*2); ctx.stroke();
 	// pink blush cheeks
 	ctx.fillStyle = P.Blush;
-	ctx.beginPath(); ctx.arc(70,132,10,0,PI_2); ctx.fill();
-	ctx.beginPath(); ctx.arc(150,132,10,0,PI_2); ctx.fill();
+	ctx.beginPath(); ctx.arc(76,154,13,0,PI_2); ctx.fill();
+	ctx.beginPath(); ctx.arc(174,154,13,0,PI_2); ctx.fill();
 	// orange nose
 	ctx.fillStyle = P.Nose;
-	ctx.beginPath(); ctx.moveTo(103,124); ctx.lineTo(117,124); ctx.lineTo(110,133); ctx.closePath(); ctx.fill();
-	// BIG open laughing mouth (dark red) + pink tongue
+	ctx.beginPath(); ctx.moveTo(117,144); ctx.lineTo(133,144); ctx.lineTo(125,155); ctx.closePath(); ctx.fill();
+	// HUGE open laughing mouth (dark red) + pink tongue
 	ctx.fillStyle = P.MouthRed;
-	ctx.beginPath(); ctx.ellipse(110,146,26,20,0,0,Math.PI); ctx.fill();
+	ctx.beginPath(); ctx.ellipse(125,174,34,26,0,0,Math.PI); ctx.fill();
 	ctx.fillStyle = P.Tongue;
-	ctx.beginPath(); ctx.ellipse(110,158,14,8,0,0,Math.PI); ctx.fill();
+	ctx.beginPath(); ctx.ellipse(125,190,18,11,0,0,Math.PI); ctx.fill();
 	// white body below scarf
 	ctx.fillStyle = P.White;
-	ctx.beginPath(); ctx.ellipse(110,212,50,24,0,0,PI_2); ctx.fill();
+	ctx.beginPath(); ctx.ellipse(125,246,52,12,0,0,PI_2); ctx.fill();
 	// red scarf band + hanging fringe
 	ctx.fillStyle = P.ScarfRed;
-	ctx.fillRect(52,174,116,22);
-	ctx.fillRect(118,196,20,28);
+	ctx.fillRect(56,210,138,26);
+	ctx.fillRect(132,236,24,20);
 	// brown peace-sign hands
-	ctx.strokeStyle = P.Brown; ctx.lineWidth = 8;
-	ctx.beginPath(); ctx.moveTo(26,172); ctx.lineTo(18,146); ctx.moveTo(26,172); ctx.lineTo(34,146); ctx.stroke();
-	ctx.beginPath(); ctx.moveTo(194,172); ctx.lineTo(186,146); ctx.moveTo(194,172); ctx.lineTo(202,146); ctx.stroke();
+	ctx.strokeStyle = P.Brown; ctx.lineWidth = 9;
+	ctx.beginPath(); ctx.moveTo(28,182); ctx.lineTo(19,152); ctx.moveTo(28,182); ctx.lineTo(37,152); ctx.stroke();
+	ctx.beginPath(); ctx.moveTo(222,182); ctx.lineTo(213,152); ctx.moveTo(222,182); ctx.lineTo(231,152); ctx.stroke();
 
 	// Extract pixels, snapping anti-aliased edges to the nearest palette color
 	const data = ctx.getImageData(0,0,S,S).data;
@@ -1311,7 +1311,7 @@ function launchSheepShape(options) {
 			const dy = t.y - cy;
 			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
 			const star = Star.add(cx, cy, t.color, Math.atan2(dy, dx),
-				0.01, 3000 + Math.random() * 300);
+				0.01, 4000 + Math.random() * 400);
 			star.noGravity = true;
 			star.sparkFreq = 0;
 			star.flyTarget = { x: t.x, y: t.y };
@@ -1347,8 +1347,8 @@ function seqBlessing() {
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.8,
-		heightScale: 0.4,
+		widthScale: 0.75,
+		heightScale: 0.55,
 		centerY: 0.42
 	});
 }
@@ -1361,8 +1361,8 @@ function seqHappyNewYear() {
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.8,
-		heightScale: 0.4,
+		widthScale: 0.75,
+		heightScale: 0.55,
 		centerY: 0.42
 	});
 }
@@ -1375,8 +1375,8 @@ function seqGongXi() {
 		step: 4,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.8,
-		heightScale: 0.4,
+		widthScale: 0.75,
+		heightScale: 0.55,
 		centerY: 0.42
 	});
 }
@@ -1389,8 +1389,8 @@ function seqWanShi() {
 		step: 4,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
-		widthScale: 0.8,
-		heightScale: 0.4,
+		widthScale: 0.75,
+		heightScale: 0.55,
 		centerY: 0.42
 	});
 }
@@ -1399,7 +1399,7 @@ function seqShowcase() {
 	var t = 0;
 	t += launchShape('2027', { fontSize: IS_DESKTOP ? 200 : 120, fontFamily: '"Arial Black", "Impact", Arial, sans-serif', colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.7, centerY: 0.42 });
 	t += launchSheepShape({ centerY: 0.42 });
-	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.8, heightScale: 0.4, centerY: 0.42 });
+	t += launchShape('\u5347\u804C\u52A0\u85AA', { fontSize: IS_DESKTOP ? 140 : 85, fontFamily: '"YouYuan", "Yuanti SC", "Microsoft YaHei", sans-serif', weight: 'bold', step: 4, colorMode: 'gold', perChar: IS_DESKTOP ? 500 : 250, widthScale: 0.75, heightScale: 0.55, centerY: 0.42 });
 	return t + 2000;
 }
 
@@ -1412,35 +1412,16 @@ const sequences = [
 ];
 
 
-let isFirstSeq = true;
-let shapeRound = 0;
+// Fixed show playlist: 2027 -> 新年快乐 -> 羊 -> random x2 -> 2027 -> 升职加薪 -> random
+const shapePlaylist = ['2027', 'xinnian', 'sheep', 'rand', 'rand', '2027', 'shengzhi', 'rand'];
+let playlistIdx = 0;
 const finaleCount = 32;
 let currentFinaleCount = 0;
+function randomNormalSeq() {
+	const pool = [seqRandomShell, seqTwoRandom, seqTriple, seqPyramid, seqSmallBarrage];
+	return pool[Math.floor(Math.random() * pool.length)]();
+}
 function startSequence() {
-	if (isFirstSeq) {
-		isFirstSeq = false;
-		if (IS_HEADER) {
-			return seqTwoRandom();
-		}
-		else {
-			// Opening: show "2027" in fireworks
-			shapeRound = 1;
-			return seqText2027();
-		}
-	}
-	
-	// Round right after "2027": show the blessing
-	if (shapeRound === 1) {
-		shapeRound = 2;
-		return seqBlessing();
-	}
-	
-	// Round 3: cartoon sheep
-	if (shapeRound === 2) {
-		shapeRound = 3;
-		return seqSheep();
-	}
-	
 	if (finaleSelector()) {
 		seqRandomFastShell();
 		if (currentFinaleCount < finaleCount) {
@@ -1453,44 +1434,17 @@ function startSequence() {
 		}
 	}
 	
-	const rand = Math.random();
+	const item = shapePlaylist[playlistIdx % shapePlaylist.length];
+	playlistIdx++;
 	
-	// Shape sequences: "2027", sheep, blessings
-	if (rand < 0.08) {
-		return seqText2027();
-	}
-	if (rand < 0.14) {
-		return seqSheep();
-	}
-	if (rand < 0.19) {
-		return seqBlessing();
-	}
-	if (rand < 0.23) {
-		return seqHappyNewYear();
-	}
-	if (rand < 0.27) {
-		return seqWanShi();
-	}
-	if (rand < 0.29) {
-		return seqShowcase();
-	}
+	if (IS_HEADER) return randomNormalSeq();
 	
-	if (rand < 0.39 && Date.now() - seqSmallBarrage.lastCalled > seqSmallBarrage.cooldown) {
-		return seqSmallBarrage();
-	}
-	
-	if (rand < 0.43) {
-		return seqPyramid();
-	}
-	
-	if (rand < 0.72 && !IS_HEADER) {
-		return seqRandomShell();
-	}
-	else if (rand < 0.86) {
-		return seqTwoRandom();
-	}
-	else if (rand < 1) {
-		return seqTriple();
+	switch (item) {
+		case '2027': return seqText2027();
+		case 'xinnian': return seqHappyNewYear();
+		case 'sheep': return seqSheep();
+		case 'shengzhi': return seqBlessing();
+		default: return randomNormalSeq();
 	}
 }
 
