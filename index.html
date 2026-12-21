@@ -159,5 +159,33 @@
 })();
 </script>
 
+<!-- Optional on-page debug panel: open with ?debug=1 -->
+<script>
+(function(){
+  if (location.search.indexOf('debug=1') === -1) return;
+  var errs = [];
+  window.addEventListener('error', function(e){ errs.push(String(e.message).slice(0,80)); });
+  var box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99999;background:rgba(0,0,0,.85);color:#0f0;font:10px/1.5 monospace;padding:6px;max-width:100%;white-space:pre-wrap;pointer-events:none';
+  document.body.appendChild(box);
+  function imgStat(src){
+    var im = new Image(); im.src = src;
+    return src.split('/').pop() + ':' + (im.complete ? im.naturalWidth : 'loading');
+  }
+  setInterval(function(){
+    var L = [];
+    L.push('dpr=' + (window.mainStage ? mainStage.dpr : '?') + ' stage=' + (window.stageW||'?') + 'x' + (window.stageH||'?') + ' mob=' + (window.IS_MOBILE||'?'));
+    L.push('leaf=' + (window.leafPoints ? leafPoints.map(function(x){return x?x.length:0;}).join(',') : 'undef'));
+    L.push('sheep=' + (window.sheepPoints ? sheepPoints.length : 0));
+    var v = document.getElementById('bgm-video');
+    L.push('bgm paused=' + (v?v.paused:'?') + ' muted=' + (v?v.muted:'?') + ' t=' + (v?v.currentTime.toFixed(1):'?'));
+    L.push('audioCtx=' + (window.soundManager && soundManager.ctx ? soundManager.ctx.state : '?'));
+    L.push('img ' + imgStat('./sheep.png') + ' ' + imgStat('./leaf1.png'));
+    L.push('err=' + (errs.slice(-3).join(' | ') || 'none'));
+    box.textContent = L.join('\n');
+  }, 600);
+})();
+</script>
+
 </body>
 </html>
