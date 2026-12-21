@@ -138,14 +138,24 @@
 <script>
 (function(){
   var bgm = document.getElementById('bgm-audio');
-  var CDN = 'https://cdn.jsdelivr.net/gh/dakelyj/fireworks@main/';
-  bgm.src = CDN + 'bgm/bgm.m4a';
-  bgm.addEventListener('error', function(){ bgm.src = './bgm/bgm.m4a'; play(); }, { once: true });
-  setTimeout(function(){ if (bgm.readyState < 2) { bgm.src = './bgm/bgm.m4a'; play(); } }, 1500);
+  var SRCS = [
+    'https://cdn.jsdelivr.net/gh/dakelyj/fireworks@main/bgm/bgm.m4a',
+    'https://ghproxy.net/https://raw.githubusercontent.com/dakelyj/fireworks/main/bgm/bgm.m4a',
+    './bgm/bgm.m4a'
+  ];
+  var si = 0;
   bgm.volume = 0.5;
   bgm.muted = false;
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
-  play();
+  function trySrc(i){
+    if (i >= SRCS.length) return;
+    si = i;
+    bgm.src = SRCS[i];
+    play();
+    setTimeout(function(){ if (si === i && bgm.readyState < 2) trySrc(i + 1); }, 1200);
+  }
+  bgm.addEventListener('error', function(){ if (si < SRCS.length - 1) trySrc(si + 1); });
+  trySrc(0);
   window.addEventListener('load', play);
   bgm.addEventListener('canplay', play);
   bgm.addEventListener('loadeddata', play);
