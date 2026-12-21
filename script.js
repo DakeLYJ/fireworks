@@ -1032,10 +1032,11 @@ seqSmallBarrage.lastCalled = Date.now();
 // ===== Shape Fireworks: Text & Emoji Rendering =====
 
 // Render text/emoji to an offscreen canvas and extract pixel positions
-function getShapePixels(content, fontSize, fontFamily, step) {
+function getShapePixels(content, fontSize, fontFamily, step, weight) {
 	const canvas = document.createElement('canvas');
 	const ctx = canvas.getContext('2d');
-	const fontStr = fontFamily ? `bold ${fontSize}px ${fontFamily}` : `bold ${fontSize}px "Russo One", "Microsoft YaHei", sans-serif`;
+	const wt = weight || 'bold';
+	const fontStr = fontFamily ? `${wt} ${fontSize}px ${fontFamily}` : `${wt} ${fontSize}px "Russo One", "Microsoft YaHei", sans-serif`;
 	ctx.font = fontStr;
 	const metrics = ctx.measureText(content);
 	const pad = 20;
@@ -1080,7 +1081,7 @@ function launchShape(content, options) {
 
 	chars.forEach(function(ch, i) {
 		// 2D grid sampling (step) gives uniform coverage without diagonal aliasing
-		const pixels = getShapePixels(ch, fontSize, fontFamily, options.step);
+		const pixels = getShapePixels(ch, fontSize, fontFamily, options.step, options.weight);
 
 		// Safety cap only: random subsample (avoids diagonal moire of stride)
 		let pts = pixels;
@@ -1151,7 +1152,7 @@ function launchShape(content, options) {
 						cx, cy, t.color,
 						Math.atan2(dy, dx),
 						0.01,
-						5000 + Math.random() * 1000
+						4000 + Math.random() * 1000
 					);
 					star.noGravity = true;
 					star.sparkFreq = 0;
@@ -1169,28 +1170,32 @@ function launchShape(content, options) {
 // Cute cartoon sheep pixel art: '#'=white wool, 'o'=gold head/ears/legs
 const sheepPixels = (function() {
 	const grid = [
-		'..........................',
-		'........#########.........',
-		'......#############.......',
-		'.....###############......',
-		'..o..################.....',
-		'.ooo.#################....',
-		'.oooo#################....',
-		'.o.o##################....',
-		'.oooo#################....',
-		'.ooo.#################....',
-		'..o..################.....',
-		'.....###############......',
-		'......#############.......',
-		'........#########.........',
-		'.......oo..oo..oo..oo.....',
-		'.......oo..oo..oo..oo.....',
-		'.......oo..oo..oo..oo.....',
-		'..........................',
-		'..........................',
-		'..........................'
+		'................................',
+		'................................',
+		'.........###...###...###........',
+		'........#################.......',
+		'.......###################......',
+		'......#####################.....',
+		'.....#######################....',
+		'....#########################...',
+		'.oo.##########################..',
+		'oooo###########################.',
+		'o.o#############################',
+		'oooo###########################.',
+		'.oo.##########################..',
+		'....#########################...',
+		'.....#######################....',
+		'......#####################.....',
+		'.......###################......',
+		'........#################.......',
+		'.........oo..oo..oo..oo.........',
+		'.........oo..oo..oo..oo.........',
+		'.........oo..oo..oo..oo.........',
+		'.........oo..oo..oo..oo.........',
+		'................................',
+		'................................'
 	];
-	const W = 26, H = 20;
+	const W = 32, H = 24;
 	const pts = [];
 	for (let y = 0; y < H; y++) {
 		for (let x = 0; x < W; x++) {
@@ -1204,8 +1209,8 @@ const sheepPixels = (function() {
 function launchSheepShape(options) {
 	options = options || {};
 	const centerY = options.centerY || 0.42;
-	const widthScale = 0.42;
-	const heightScale = 0.5;
+	const widthScale = 0.5;
+	const heightScale = 0.55;
 	const w = stageW;
 	const h = stageH;
 
@@ -1250,7 +1255,7 @@ function launchSheepShape(options) {
 			const dy = t.y - cy;
 			const dist = Math.sqrt(dx*dx + dy*dy) || 1;
 			const star = Star.add(cx, cy, t.color, Math.atan2(dy, dx),
-				0.01, 5000 + Math.random() * 1000);
+				0.01, 4000 + Math.random() * 1000);
 			star.noGravity = true;
 			star.sparkFreq = 0;
 			star.flyTarget = { x: t.x, y: t.y };
@@ -1282,6 +1287,8 @@ function seqBlessing() {
 	return launchShape('\u5347\u804C\u52A0\u85AA', {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
+		weight: 'normal',
+		step: 5,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
@@ -1294,6 +1301,8 @@ function seqHappyNewYear() {
 	return launchShape('\u65B0\u5E74\u5FEB\u4E50', {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
+		weight: 'normal',
+		step: 5,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
@@ -1306,6 +1315,8 @@ function seqGongXi() {
 	return launchShape('\u606D\u559C\u53D1\u8D22', {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
+		weight: 'normal',
+		step: 5,
 		colorMode: 'gold',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
@@ -1318,6 +1329,8 @@ function seqWanShi() {
 	return launchShape('\u4E07\u4E8B\u5982\u610F', {
 		fontSize: IS_DESKTOP ? 140 : 85,
 		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
+		weight: 'normal',
+		step: 5,
 		colorMode: 'cycle',
 		perChar: IS_DESKTOP ? 500 : 250,
 		widthScale: 0.7,
@@ -1400,12 +1413,9 @@ function startSequence() {
 		return seqHappyNewYear();
 	}
 	if (rand < 0.27) {
-		return seqGongXi();
-	}
-	if (rand < 0.31) {
 		return seqWanShi();
 	}
-	if (rand < 0.33) {
+	if (rand < 0.29) {
 		return seqShowcase();
 	}
 	
@@ -1751,14 +1761,14 @@ function render(speed) {
 			if (star.visible) {
 				if (star.noGravity) {
 					// Shape particles: draw as bright dot on both canvases
-					trailsCtx.moveTo(star.x - 4, star.y);
-					trailsCtx.lineTo(star.x + 4, star.y);
-					trailsCtx.moveTo(star.x, star.y - 4);
-					trailsCtx.lineTo(star.x, star.y + 4);
-					mainCtx.moveTo(star.x - 4, star.y);
-					mainCtx.lineTo(star.x + 4, star.y);
-					mainCtx.moveTo(star.x, star.y - 4);
-					mainCtx.lineTo(star.x, star.y + 4);
+					trailsCtx.moveTo(star.x - 3, star.y);
+					trailsCtx.lineTo(star.x + 3, star.y);
+					trailsCtx.moveTo(star.x, star.y - 3);
+					trailsCtx.lineTo(star.x, star.y + 3);
+					mainCtx.moveTo(star.x - 3, star.y);
+					mainCtx.lineTo(star.x + 3, star.y);
+					mainCtx.moveTo(star.x, star.y - 3);
+					mainCtx.lineTo(star.x, star.y + 3);
 				} else {
 					trailsCtx.moveTo(star.x, star.y);
 					trailsCtx.lineTo(star.prevX, star.prevY);
