@@ -12,6 +12,7 @@ function loadWithFallback(img, cdnPath, localPath, ms, cb) {
 	function useLocal() { if (done) return; done = true; img.onerror = null; img.src = localPath; }
 	img.onerror = useLocal;
 	img.onload = function() { done = true; if (cb) cb(); };
+	img.crossOrigin = 'anonymous';   // avoid canvas taint for CDN images
 	img.src = cdnPath;
 	setTimeout(function() { if (!img.complete) useLocal(); }, ms || 3500);
 }
