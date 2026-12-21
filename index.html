@@ -7,13 +7,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="shortcut icon" type="image/png" href="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
 <link rel="icon" type="image/png" href="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
 <link rel="apple-touch-icon-precomposed" href="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
 <meta name="msapplication-TileColor" content="#000000">
 <meta name="msapplication-TileImage" content="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
 <link href="https://fonts.googleapis.com/css?family=Russo+One" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/meyer-reset/2.0/reset.min.css">
-<link rel="stylesheet" href="./style.css?v=2027">
+<link rel="stylesheet" href="./style.css?v=2027c">
 
 </head>
 <body>
@@ -127,30 +130,41 @@
 <!-- partial -->
   <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/fscreen%401.0.1.js'></script>
 <script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/Stage%400.1.4.js'></script>
-<script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/MyMath.js'></script><script  src="./script.js?v=2027"></script>
+<script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/MyMath.js'></script><script  src="./script.js?v=2027c"></script>
 
 <!-- BGM: single loop, plays on entry; speaker button = mute toggle -->
-<video id="bgm-video" loop preload="auto" playsinline style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none">
+<video id="bgm-video" loop preload="auto" playsinline webkit-playsinline x5-playsinline style="position:fixed;left:-9999px;top:0;width:320px;height:240px">
   <source src="./bgm/bgm.mp4" type="video/mp4">
 </video>
 <script>
 (function(){
   var bgm = document.getElementById('bgm-video');
   bgm.volume = 0.5;
-  bgm.muted = false;             // audible from entry
+  bgm.muted = false;
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
-  play();                        // autoplay on entry
+  play();
   window.addEventListener('load', play);
   bgm.addEventListener('canplay', play);
-  // WeChat built-in browser: WeixinJSBridgeReady grants audio activation (no click needed)
-  function wxUnlock(){
+  bgm.addEventListener('loadeddata', play);
+  function unlock(){
     if (!window.__bgmUserMuted) bgm.muted = false;
     play();
     if (window.__resumeFireworkAudio) window.__resumeFireworkAudio();
   }
-  if (window.WeixinJSBridge) { wxUnlock(); }
-  else { document.addEventListener('WeixinJSBridgeReady', wxUnlock, false); }
-  // Speaker button = pure mute / unmute toggle
+  // WeChat unlock paths
+  if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+    window.WeixinJSBridge.invoke('getNetworkType', {}, function(){ unlock(); });
+  }
+  document.addEventListener('WeixinJSBridgeReady', function(){
+    unlock();
+    if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+      window.WeixinJSBridge.invoke('getNetworkType', {}, function(){ unlock(); });
+    }
+  }, false);
+  // Last-resort: first real touch (natural in WeChat) unlocks audio
+  function once(){ unlock(); document.removeEventListener('touchstart', once); document.removeEventListener('pointerdown', once); }
+  document.addEventListener('touchstart', once, { passive: true });
+  document.addEventListener('pointerdown', once, { passive: true });
   window.__setBgmMuted = function(m){
     window.__bgmUserMuted = !!m;
     bgm.muted = !!m;
