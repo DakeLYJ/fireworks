@@ -790,8 +790,11 @@ function init() {
 		.map(value => ({ value: value.toFixed(2), label: `${value*100}%` }))
 	);
 	
-	// Begin simulation
-	togglePause(false);
+	// Wait for fonts to load before starting (needed for shape rendering)
+	document.fonts.ready.then(() => {
+		// Begin simulation
+		togglePause(false);
+	});
 	
 	// initial render
 	renderApp(store.state);
@@ -971,7 +974,7 @@ function seqSmallBarrage() {
 	const randomMainShell = Math.random() < 0.78 ? crysanthemumShell : ringShell;
 	const randomSpecialShell = randomFastShell();
 	
-	// (cos(x*5π+0.5π)+1)/2 is a custom wave bounded by 0 and 1 used to set varying launch heights
+	// (cos(x*5蟺+0.5蟺)+1)/2 is a custom wave bounded by 0 and 1 used to set varying launch heights
 	function launchShell(x, useSpecial) {
 		const isRandom = shellNameSelector() === 'Random';
 		let shellType = isRandom
@@ -1010,6 +1013,217 @@ seqSmallBarrage.cooldown = 15000;
 seqSmallBarrage.lastCalled = Date.now();
 
 
+// ===== Shape Fireworks: Text & Emoji Rendering =====
+
+// Render text/emoji to an offscreen canvas and extract pixel positions
+function getShapePixels(content, fontSize, fontFamily) {
+	const canvas = document.createElement('canvas');
+	const ctx = canvas.getContext('2d');
+	const fontStr = fontFamily ? `bold ${fontSize}px ${fontFamily}` : `bold ${fontSize}px "Russo One", "Microsoft YaHei", sans-serif`;
+	ctx.font = fontStr;
+	const metrics = ctx.measureText(content);
+	const pad = 20;
+	canvas.width = Math.max(1, Math.ceil(metrics.width) + pad * 2);
+	canvas.height = Math.ceil(fontSize * 1.5);
+	ctx.font = fontStr;
+	ctx.fillStyle = '#fff';
+	ctx.textBaseline = 'middle';
+	ctx.fillText(content, pad, canvas.height / 2);
+
+	const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+	const pixels = [];
+	const step = IS_DESKTOP ? 5 : 6;
+	for (let y = 0; y < canvas.height; y += step) {
+		for (let x = 0; x < canvas.width; x += step) {
+			const idx = (y * canvas.width + x) * 4;
+			if (imageData.data[idx] > 128) {
+				pixels.push([x / canvas.width, y / canvas.height]);
+			}
+		}
+	}
+	return pixels;
+}
+
+// Launch a shape (text or emoji) — fireworks rise from bottom, burst at text outline positions
+function launchShape(content, options) {
+	options = options || {};
+	const fontSize = options.fontSize || (IS_DESKTOP ? 130 : 80);
+	const fontFamily = options.fontFamily || '"Russo One", "Microsoft YaHei", sans-serif';
+	const stepMs = options.stepMs || 40;
+	const maxBursts = options.maxBursts || 60;
+	const colorMode = options.colorMode || 'cycle';
+	const centerY = options.centerY || 0.35;
+	const widthScale = options.widthScale || 0.7;
+	const heightScale = options.heightScale || 0.2;
+	const spreadSize = options.spreadSize || 15;
+
+	const pixels = getShapePixels(content, fontSize, fontFamily);
+
+	// Limit and subsample pixels
+	let bursts = pixels;
+	if (pixels.length > maxBursts) {
+		const indices = [];
+		for (let i = 0; i < pixels.length; i++) indices.push(i);
+		for (let i = indices.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			const tmp = indices[i]; indices[i] = indices[j]; indices[j] = tmp;
+		}
+		bursts = indices.slice(0, maxBursts).map(i => pixels[i]);
+	}
+
+	// Sort left-to-right for a "drawing" effect
+	bursts.sort(function(a, b) { return a[0] - b[0] || a[1] - b[1]; });
+
+	const w = stageW;
+	const h = stageH;
+	const cycleColors = [COLOR.Gold, COLOR.White, COLOR.Red, COLOR.Green, COLOR.Blue, COLOR.Purple, COLOR.Gold];
+
+	// For each text pixel, launch a shell from bottom that bursts at the text position
+	bursts.forEach(function(pixel, i) {
+		setTimeout(function() {
+			const screenX = 0.5 + (pixel[0] - 0.5) * widthScale;
+			const screenY = centerY + (pixel[1] - 0.5) * heightScale;
+			const burstX = screenX * w;
+			const burstY = screenY * h;
+
+			var burstColor;
+			if (colorMode === 'single') {
+				burstColor = options.color || COLOR.Gold;
+			} else if (colorMode === 'gold') {
+				burstColor = COLOR.Gold;
+			} else {
+				burstColor = cycleColors[i % cycleColors.length];
+			}
+
+			// Create a shell that launches from bottom and bursts at (burstX, burstY)
+			const shell = new Shell({
+				spreadSize: spreadSize,
+				starLife: 4500 + Math.random() * 1500,
+				starDensity: 0.3,
+				color: burstColor,
+				starCount: 5,
+				glitter: 'light',
+				glitterColor: burstColor
+			});
+
+			// Custom launch: burst directly at target position
+			const launchX = burstX;
+			const launchY = h;
+			const launchDistance = launchY - burstY;
+			const launchVelocity = Math.pow(launchDistance * 0.04, 0.64);
+
+			const comet = shell.comet = Star.add(
+				launchX, launchY, burstColor, Math.PI,
+				launchVelocity, launchVelocity * 400
+			);
+			comet.heavy = true;
+			comet.spinRadius = MyMath.random(0.32, 0.85);
+			comet.sparkFreq = 32 / quality;
+			comet.sparkLife = 320;
+			comet.sparkLifeVariation = 3;
+
+			// Burst at target position
+			comet.onDeath = function() {
+				shell.burst(burstX, burstY);
+			};
+		}, i * stepMs);
+	});
+
+	// Return total duration
+	return bursts.length * stepMs + 6000;
+}
+
+// New shape sequences
+function seqText2027() {
+	return launchShape('2027', {
+		fontSize: IS_DESKTOP ? 140 : 85,
+		colorMode: 'gold',
+		spreadSize: IS_DESKTOP ? 18 : 12,
+		stepMs: IS_DESKTOP ? 35 : 50,
+		maxBursts: IS_DESKTOP ? 60 : 30,
+		widthScale: 0.75,
+		heightScale: 0.25,
+		centerY: 0.32
+	});
+}
+
+function seqSheep() {
+	return launchShape('\uD83D\uDC11', {
+		fontSize: IS_DESKTOP ? 180 : 110,
+		colorMode: 'cycle',
+		spreadSize: IS_DESKTOP ? 16 : 10,
+		stepMs: IS_DESKTOP ? 30 : 45,
+		maxBursts: IS_DESKTOP ? 50 : 25,
+		widthScale: 0.5,
+		heightScale: 0.42,
+		centerY: 0.42
+	});
+}
+
+function seqBlessing() {
+	return launchShape('\u5347\u804C\u52A0\u85AA', {
+		fontSize: IS_DESKTOP ? 90 : 55,
+		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
+		colorMode: 'gold',
+		spreadSize: IS_DESKTOP ? 18 : 12,
+		stepMs: IS_DESKTOP ? 35 : 50,
+		maxBursts: IS_DESKTOP ? 60 : 30,
+		widthScale: 0.6,
+		heightScale: 0.18,
+		centerY: 0.35
+	});
+}
+
+function seqHappyNewYear() {
+	return launchShape('Happy New Year', {
+		fontSize: IS_DESKTOP ? 65 : 40,
+		colorMode: 'cycle',
+		spreadSize: IS_DESKTOP ? 14 : 9,
+		stepMs: IS_DESKTOP ? 25 : 35,
+		maxBursts: IS_DESKTOP ? 50 : 25,
+		widthScale: 0.8,
+		heightScale: 0.12,
+		centerY: 0.25
+	});
+}
+
+// Showcase: plays all shapes in sequence
+function seqShowcase() {
+	var totalTime = 0;
+	totalTime += launchShape('2027', {
+		fontSize: IS_DESKTOP ? 140 : 85,
+		colorMode: 'gold',
+		spreadSize: IS_DESKTOP ? 18 : 12,
+		stepMs: IS_DESKTOP ? 35 : 50,
+		maxBursts: IS_DESKTOP ? 60 : 30,
+		widthScale: 0.75,
+		heightScale: 0.25,
+		centerY: 0.32
+	});
+	totalTime += launchShape('\uD83D\uDC11', {
+		fontSize: IS_DESKTOP ? 180 : 110,
+		colorMode: 'cycle',
+		spreadSize: IS_DESKTOP ? 16 : 10,
+		stepMs: IS_DESKTOP ? 30 : 45,
+		maxBursts: IS_DESKTOP ? 50 : 25,
+		widthScale: 0.5,
+		heightScale: 0.42,
+		centerY: 0.42
+	});
+	totalTime += launchShape('\u5347\u804C\u52A0\u85AA', {
+		fontSize: IS_DESKTOP ? 90 : 55,
+		fontFamily: '"Microsoft YaHei", "SimHei", "PingFang SC", sans-serif',
+		colorMode: 'gold',
+		spreadSize: IS_DESKTOP ? 18 : 12,
+		stepMs: IS_DESKTOP ? 35 : 50,
+		maxBursts: IS_DESKTOP ? 60 : 30,
+		widthScale: 0.6,
+		heightScale: 0.18,
+		centerY: 0.35
+	});
+	return totalTime + 3000;
+}
+
 const sequences = [
 	seqRandomShell,
 	seqTwoRandom,
@@ -1029,9 +1243,8 @@ function startSequence() {
 			return seqTwoRandom();
 		}
 		else {
-			const shell = new Shell(crysanthemumShell(shellSizeSelector()));
-			shell.launch(0.5, 0.5);
-			return 2400;
+			// Opening: show "2027" in fireworks
+			return seqText2027();
 		}
 	}
 	
@@ -1049,18 +1262,35 @@ function startSequence() {
 	
 	const rand = Math.random();
 	
-	if (rand < 0.08 && Date.now() - seqSmallBarrage.lastCalled > seqSmallBarrage.cooldown) {
+	// Shape sequences: "2027", sheep, blessing, showcase
+	if (rand < 0.06) {
+		return seqText2027();
+	}
+	if (rand < 0.12) {
+		return seqSheep();
+	}
+	if (rand < 0.17) {
+		return seqBlessing();
+	}
+	if (rand < 0.19) {
+		return seqHappyNewYear();
+	}
+	if (rand < 0.21) {
+		return seqShowcase();
+	}
+	
+	if (rand < 0.29 && Date.now() - seqSmallBarrage.lastCalled > seqSmallBarrage.cooldown) {
 		return seqSmallBarrage();
 	}
 	
-	if (rand < 0.1) {
+	if (rand < 0.33) {
 		return seqPyramid();
 	}
 	
-	if (rand < 0.6 && !IS_HEADER) {
+	if (rand < 0.68 && !IS_HEADER) {
 		return seqRandomShell();
 	}
-	else if (rand < 0.8) {
+	else if (rand < 0.84) {
 		return seqTwoRandom();
 	}
 	else if (rand < 1) {
@@ -1359,7 +1589,7 @@ function render(speed) {
 	trailsCtx.lineWidth = Star.drawWidth;
 	trailsCtx.lineCap = isLowQuality ? 'square' : 'round';
 	mainCtx.strokeStyle = '#fff';
-  mainCtx.lineWidth = 1;
+ 	mainCtx.lineWidth = 1;
 	mainCtx.beginPath();
 	COLOR_CODES.forEach(color => {
 		const stars = Star.active[color];
