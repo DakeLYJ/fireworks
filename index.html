@@ -155,7 +155,7 @@
     bgm.src = SRCS[i];
     play();
     // Only abandon a source that produced NO data at all; never abort a progressing buffer
-    setTimeout(function(){ if (si === i && bgm.readyState === 0) trySrc(i + 1); }, 1200);
+    setTimeout(function(){ if (si === i && bgm.readyState === 0) trySrc(i + 1); }, 2500);
   }
   bgm.addEventListener('error', function(){ if (si < SRCS.length - 1) trySrc(si + 1); });
   trySrc(0);
