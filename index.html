@@ -146,13 +146,16 @@
   var si = 0;
   bgm.volume = 0.5;
   bgm.muted = false;
+  // Warm the same-origin file in HTTP cache in parallel so fallback is instant
+  var warm = new Audio(); warm.preload = 'auto'; warm.src = './bgm/bgm.m4a';
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
   function trySrc(i){
     if (i >= SRCS.length) return;
     si = i;
     bgm.src = SRCS[i];
     play();
-    setTimeout(function(){ if (si === i && bgm.readyState < 2) trySrc(i + 1); }, 1200);
+    // Only abandon a source that produced NO data at all; never abort a progressing buffer
+    setTimeout(function(){ if (si === i && bgm.readyState === 0) trySrc(i + 1); }, 1200);
   }
   bgm.addEventListener('error', function(){ if (si < SRCS.length - 1) trySrc(si + 1); });
   trySrc(0);
