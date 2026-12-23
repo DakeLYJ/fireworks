@@ -140,6 +140,8 @@
   var bgm = document.getElementById('bgm-audio');
   var SRCS = [
     'https://cdn.jsdelivr.net/gh/dakelyj/fireworks@main/bgm/bgm.m4a',
+    'https://fastly.jsdelivr.net/gh/dakelyj/fireworks@main/bgm/bgm.m4a',
+    'https://gcore.jsdelivr.net/gh/dakelyj/fireworks@main/bgm/bgm.m4a',
     'https://ghproxy.net/https://raw.githubusercontent.com/dakelyj/fireworks/main/bgm/bgm.m4a',
     './bgm/bgm.m4a'
   ];
@@ -182,6 +184,17 @@
     bgm.muted = !!m;
     if (!m) play();
   };
+  // First-time users: if autoplay is blocked, show a tap-to-enable hint (auto-hides once playing)
+  var hint = document.createElement('div');
+  hint.textContent = '轻触开启声音';
+  hint.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99998;' +
+    'padding:10px 22px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);' +
+    'color:#fff;font:14px/1 sans-serif;letter-spacing:2px;display:none;backdrop-filter:blur(4px)';
+  document.body.appendChild(hint);
+  function hideHint(){ hint.style.display = 'none'; }
+  hint.addEventListener('click', function(){ unlock(); hideHint(); });
+  bgm.addEventListener('play', hideHint);
+  setTimeout(function(){ if (bgm.paused && !window.__bgmUserMuted) hint.style.display = 'block'; }, 2500);
 })();
 </script>
 
