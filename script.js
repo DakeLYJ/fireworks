@@ -1304,7 +1304,12 @@ let sheepPoints = null;
 		const scale = Math.min(S / img.width, S / img.height);
 		const dw = img.width * scale, dh = img.height * scale;
 		ctx.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
-		const id = ctx.getImageData(0, 0, S, S);
+		let id;
+		try { id = ctx.getImageData(0, 0, S, S); }
+		catch (e) {
+			if (!img._retried) { img._retried = true; img.crossOrigin = null; img.src = './sheep.jpg'; }
+			return;
+		}
 		const d = id.data;
 		const isBg = function(i) {
 			if (d[i+3] < 10) return true;
@@ -1375,7 +1380,7 @@ let sheepPoints = null;
 		}
 		sheepPoints = pts;
 	};
-	loadWithFallback(img, './sheep.jpg', ASSET_CDN + 'sheep.jpg', 3500, onSheepLoad);
+	loadWithFallback(img, ASSET_CDN + 'sheep.jpg', './sheep.jpg', 2000, onSheepLoad);
 })();
 
 function launchPointShape(points, options) {
@@ -1469,7 +1474,15 @@ const leafPoints = [null, null, null, null, null];
 		const sc = Math.min(S / img.width, S / img.height);
 		const dw = img.width * sc, dh = img.height * sc;
 		ctx.drawImage(img, (S-dw)/2, (S-dh)/2, dw, dh);
-		const id = ctx.getImageData(0,0,S,S);
+		let id;
+		try { id = ctx.getImageData(0,0,S,S); }
+		catch (e) {
+			// CDN response tainted the canvas: reload same-origin and retry once
+			const im2 = new Image();
+			im2.onload = function() { extract(im2, idx); };
+			im2.src = './leaf' + (idx+1) + '.jpg';
+			return;
+		}
 		const d = id.data;
 		// Keep the ENTIRE image including background: sample every pixel, snap to palette
 		const pts = [];
@@ -1493,7 +1506,7 @@ const leafPoints = [null, null, null, null, null];
 	for (let n = 1; n <= 5; n++) {
 		(function(idx) {
 			const img = new Image();
-			loadWithFallback(img, './leaf' + idx + '.jpg', ASSET_CDN + 'leaf' + idx + '.jpg', 3500, function() { extract(img, idx-1); });
+			loadWithFallback(img, ASSET_CDN + 'leaf' + idx + '.jpg', './leaf' + idx + '.jpg', 2000, function() { extract(img, idx-1); });
 		})(n);
 	}
 })();
