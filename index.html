@@ -146,8 +146,6 @@
   var si = 0;
   bgm.volume = 0.5;
   bgm.muted = false;
-  // Warm the same-origin file in HTTP cache in parallel so fallback is instant
-  var warm = new Audio(); warm.preload = 'auto'; warm.src = './bgm/bgm.m4a';
   function play(){ var p = bgm.play(); if (p && p.catch) p.catch(function(){}); }
   function trySrc(i){
     if (i >= SRCS.length) return;
